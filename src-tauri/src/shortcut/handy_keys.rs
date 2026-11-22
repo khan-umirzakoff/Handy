@@ -95,6 +95,7 @@ impl HandyKeysState {
         // Create the manager here rather than inside the thread so a startup
         // failure (e.g. missing Accessibility permission) reaches the caller,
         // which can then fall back to the Tauri implementation.
+        super::tap_check::ensure_events_accepted()?;
         let manager = HotkeyManager::new_with_blocking()
             .map_err(|e| format!("Failed to create HotkeyManager: {e}"))?;
         let thread_handle = thread::spawn(move || {
@@ -262,6 +263,7 @@ impl HandyKeysState {
         }
 
         // Create a new keyboard listener for recording
+        super::tap_check::ensure_events_accepted()?;
         let listener = KeyboardListener::new()
             .map_err(|e| format!("Failed to create keyboard listener: {}", e))?;
 

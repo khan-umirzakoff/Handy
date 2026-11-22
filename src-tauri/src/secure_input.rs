@@ -622,6 +622,7 @@ mod imp {
     /// individual events is logged or returned.
     pub async fn run_diagnostic(duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
         tauri::async_runtime::spawn_blocking(move || {
+            crate::shortcut::tap_check::ensure_events_accepted()?;
             let listener = handy_keys::KeyboardListener::new()
                 .map_err(|e| format!("Failed to create keyboard listener: {e}"))?;
 
