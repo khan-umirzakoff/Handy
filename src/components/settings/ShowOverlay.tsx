@@ -1,7 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
+import { ChoiceCards } from "../ui/ChoiceCards";
+import { OverlayArt } from "./visuals/SettingArt";
 import { useSettings } from "../../hooks/useSettings";
 import type { OverlayPosition, OverlayStyle } from "@/bindings";
 
@@ -10,40 +11,14 @@ interface ShowOverlayProps {
   grouped?: boolean;
 }
 
+const STYLES: OverlayStyle[] = ["none", "minimal", "live"];
+const POSITIONS: OverlayPosition[] = ["bottom", "left", "right"];
+
+/** The recording pill, picked by picture: how it looks, then where it sits. */
 export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating } = useSettings();
-
-    const styleOptions = [
-      {
-        value: "none",
-        label: t("settings.advanced.overlay.style.options.none"),
-      },
-      {
-        value: "minimal",
-        label: t("settings.advanced.overlay.style.options.minimal"),
-      },
-      {
-        value: "live",
-        label: t("settings.advanced.overlay.style.options.live"),
-      },
-    ];
-
-    const positionOptions = [
-      {
-        value: "bottom",
-        label: t("settings.advanced.overlay.position.options.bottom"),
-      },
-      {
-        value: "left",
-        label: t("settings.advanced.overlay.position.options.left"),
-      },
-      {
-        value: "right",
-        label: t("settings.advanced.overlay.position.options.right"),
-      },
-    ];
 
     const selectedStyle = (getSetting("overlay_style") ||
       "live") as OverlayStyle;
@@ -60,14 +35,19 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
           description={t("settings.advanced.overlay.style.description")}
           descriptionMode={descriptionMode}
           grouped={grouped}
+          layout="stacked"
         >
-          <Dropdown
-            options={styleOptions}
-            selectedValue={selectedStyle}
-            onSelect={(value) =>
-              updateSetting("overlay_style", value as OverlayStyle)
-            }
+          <ChoiceCards
+            label={t("settings.advanced.overlay.style.title")}
+            value={selectedStyle}
             disabled={isUpdating("overlay_style")}
+            onChange={(value) => updateSetting("overlay_style", value)}
+            choices={STYLES.map((style) => ({
+              value: style,
+              label: t(`settings.advanced.overlay.style.options.${style}`),
+              // Drawn at the bottom whatever the position, where the styles differ most.
+              art: <OverlayArt style={style} position="bottom" />,
+            }))}
           />
         </SettingContainer>
 
@@ -77,14 +57,20 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
             description={t("settings.advanced.overlay.position.description")}
             descriptionMode={descriptionMode}
             grouped={grouped}
+            layout="stacked"
           >
-            <Dropdown
-              options={positionOptions}
-              selectedValue={selectedPosition}
-              onSelect={(value) =>
-                updateSetting("overlay_position", value as OverlayPosition)
-              }
+            <ChoiceCards
+              label={t("settings.advanced.overlay.position.title")}
+              value={selectedPosition}
               disabled={isUpdating("overlay_position")}
+              onChange={(value) => updateSetting("overlay_position", value)}
+              choices={POSITIONS.map((position) => ({
+                value: position,
+                label: t(
+                  `settings.advanced.overlay.position.options.${position}`,
+                ),
+                art: <OverlayArt style={selectedStyle} position={position} />,
+              }))}
             />
           </SettingContainer>
         )}

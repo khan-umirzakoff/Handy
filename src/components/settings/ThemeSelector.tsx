@@ -1,7 +1,8 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
+import { ChoiceCards } from "../ui/ChoiceCards";
+import { ThemeArt } from "./visuals/SettingArt";
 import { useSettings } from "@/hooks/useSettings";
 import { applyTheme, THEME_OPTIONS } from "@/lib/utils/theme";
 import type { Theme } from "@/bindings";
@@ -11,20 +12,14 @@ interface ThemeSelectorProps {
   grouped?: boolean;
 }
 
+/** Light, dark or the system's, picked by a small window drawn in each. */
 export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
     const { settings, updateSetting } = useSettings();
-
     const currentTheme: Theme = settings?.theme ?? "system";
 
-    const themeOptions = THEME_OPTIONS.map((value) => ({
-      value,
-      label: t(`theme.options.${value}`),
-    }));
-
-    const handleThemeChange = (value: string) => {
-      const theme = value as Theme;
+    const handleThemeChange = (theme: Theme) => {
       applyTheme(theme);
       updateSetting("theme", theme);
     };
@@ -35,11 +30,17 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
         description={t("theme.description")}
         descriptionMode={descriptionMode}
         grouped={grouped}
+        layout="stacked"
       >
-        <Dropdown
-          options={themeOptions}
-          selectedValue={currentTheme}
-          onSelect={handleThemeChange}
+        <ChoiceCards
+          label={t("theme.title")}
+          value={currentTheme}
+          onChange={handleThemeChange}
+          choices={THEME_OPTIONS.map((theme) => ({
+            value: theme,
+            label: t(`theme.options.${theme}`),
+            art: <ThemeArt theme={theme} />,
+          }))}
         />
       </SettingContainer>
     );

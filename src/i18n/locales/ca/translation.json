@@ -392,7 +392,8 @@
           "toggle": "Premeu la drecera per iniciar l'enregistrament i torneu-la a prémer per aturar-lo"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Models",

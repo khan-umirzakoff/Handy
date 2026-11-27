@@ -392,7 +392,8 @@
           "toggle": "Kaydı başlatmak için kısayola dokunun, durdurmak için tekrar dokunun"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Modeller",

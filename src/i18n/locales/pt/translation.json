@@ -392,7 +392,8 @@
           "toggle": "Toque no atalho para começar a gravar, toque novamente para parar"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Modelos",

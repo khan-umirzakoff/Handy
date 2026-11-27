@@ -392,7 +392,8 @@
           "toggle": "ショートカットをタップすると録音を開始し、もう一度タップすると停止します"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "モデル",

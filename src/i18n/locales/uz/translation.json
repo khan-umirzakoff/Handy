@@ -392,7 +392,8 @@
           "toggle": "Yozishni boshlash uchun tugmani bosing, toʻxtatish uchun yana bosing"
         }
       },
-      "shortcutsTitle": "Tugmalar"
+      "shortcutsTitle": "Tugmalar",
+      "appearanceTitle": "Koʻrinish"
     },
     "models": {
       "title": "Modellar",

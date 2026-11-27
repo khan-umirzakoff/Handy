@@ -392,7 +392,8 @@
           "toggle": "Tap the shortcut to start recording, tap again to stop"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Models",

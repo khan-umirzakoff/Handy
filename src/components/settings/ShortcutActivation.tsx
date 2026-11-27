@@ -1,8 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Dropdown } from "../ui/Dropdown";
 import { SettingContainer } from "../ui/SettingContainer";
+import { ChoiceCards } from "../ui/ChoiceCards";
+import { ShortcutModeArt } from "./visuals/SettingArt";
 import { useSettings } from "../../hooks/useSettings";
+import { useOsType } from "@/hooks/useOsType";
+import { keycapLabels } from "@/lib/utils/keyboard";
 import type { ShortcutActivation } from "@/bindings";
 
 interface ShortcutActivationProps {
@@ -10,34 +13,21 @@ interface ShortcutActivationProps {
   grouped?: boolean;
 }
 
+/** How the dictation key starts and stops a take, shown as the key and the pill acting it out. */
 export const ShortcutActivationSetting: React.FC<ShortcutActivationProps> =
   React.memo(({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
+    const { getSetting, updateSetting, isUpdating, settings } = useSettings();
+    const osType = useOsType();
+    const binding = settings?.bindings?.transcribe?.current_binding ?? "fn";
+    const keys = keycapLabels(binding, osType);
+    const keyLabel = keys[keys.length - 1] ?? "fn";
 
-    const options = [
-      {
-        value: "hold_or_toggle",
-        label: t("settings.general.shortcutActivation.options.holdOrToggle"),
-        description: t(
-          "settings.general.shortcutActivation.descriptions.hold_or_toggle",
-        ),
-      },
-      {
-        value: "push_to_talk",
-        label: t("settings.general.shortcutActivation.options.pushToTalk"),
-        description: t(
-          "settings.general.shortcutActivation.descriptions.push_to_talk",
-        ),
-      },
-      {
-        value: "toggle",
-        label: t("settings.general.shortcutActivation.options.toggle"),
-        description: t(
-          "settings.general.shortcutActivation.descriptions.toggle",
-        ),
-      },
-    ];
+    const modes = [
+      ["hold_or_toggle", "holdOrToggle"],
+      ["push_to_talk", "pushToTalk"],
+      ["toggle", "toggle"],
+    ] as const;
 
     const selected = (getSetting("shortcut_activation") ||
       "hold_or_toggle") as ShortcutActivation;
@@ -48,15 +38,21 @@ export const ShortcutActivationSetting: React.FC<ShortcutActivationProps> =
         description={t("settings.general.shortcutActivation.description")}
         descriptionMode={descriptionMode}
         grouped={grouped}
+        layout="stacked"
       >
-        <Dropdown
-          options={options}
-          menuClassName="right-0 w-80 max-w-[calc(100vw-2rem)]"
-          selectedValue={selected}
-          onSelect={(value) =>
-            updateSetting("shortcut_activation", value as ShortcutActivation)
-          }
+        <ChoiceCards
+          label={t("settings.general.shortcutActivation.title")}
+          value={selected}
           disabled={isUpdating("shortcut_activation")}
+          onChange={(value) => updateSetting("shortcut_activation", value)}
+          choices={modes.map(([value, key]) => ({
+            value,
+            label: t(`settings.general.shortcutActivation.options.${key}`),
+            hint: t(
+              `settings.general.shortcutActivation.descriptions.${value}`,
+            ),
+            art: <ShortcutModeArt mode={value} keyLabel={keyLabel} />,
+          }))}
         />
       </SettingContainer>
     );

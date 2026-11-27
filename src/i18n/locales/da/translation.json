@@ -392,7 +392,8 @@
           "toggle": "Tryk på genvejen for at starte optagelsen, tryk igen for at stoppe"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Modeller",

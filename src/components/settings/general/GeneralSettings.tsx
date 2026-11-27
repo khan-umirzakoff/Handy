@@ -15,6 +15,8 @@ import { ModelSettingsCard } from "./ModelSettingsCard";
 import { PreferredLanguages } from "../PreferredLanguages";
 import { ChineseScriptSetting } from "../ChineseScript";
 import { isChinese } from "@/lib/utils/languageSuggestions";
+import { ThemeSelector } from "../ThemeSelector";
+import { AppLanguageSelector } from "../AppLanguageSelector";
 
 export const GeneralSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -50,6 +52,10 @@ export const GeneralSettings: React.FC = () => {
           disabled={!audioFeedbackEnabled}
         />
         <VolumeSlider disabled={!audioFeedbackEnabled} />
+      </SettingsGroup>
+      <SettingsGroup title={t("settings.general.appearanceTitle")}>
+        <ThemeSelector descriptionMode="tooltip" grouped={true} />
+        <AppLanguageSelector descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
     </div>
   );

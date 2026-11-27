@@ -195,3 +195,146 @@
     0 0 0 4px var(--sv-accent-line),
     0 1px 3px rgb(0 0 0 / 0.2);
 }
+
+/* Picture choices (ChoiceCards). A drawing rests paused on the frame that says its meaning
+   (negative delay) and acts the whole thing out only while its card is hovered or focused. */
+.sdt-card:hover .sdt-anim,
+.sdt-card:focus-visible .sdt-anim {
+  animation-play-state: running;
+}
+.sdt-card:hover .sdt-bar,
+.sdt-card:focus-visible .sdt-bar {
+  animation: sdt-wobble 0.45s ease-in-out infinite alternate;
+}
+.sdt-key-ptt {
+  animation: sdt-key-ptt 3.2s -1.3s infinite paused;
+}
+.sdt-listen-ptt {
+  animation: sdt-listen-ptt 3.2s -1.3s infinite paused;
+}
+.sdt-key-tog {
+  animation: sdt-key-tog 3.2s -1.4s infinite paused;
+}
+.sdt-listen-tog {
+  animation: sdt-listen-tog 3.2s -1.4s infinite paused;
+}
+.sdt-key-auto {
+  animation: sdt-key-auto 6.4s -1.3s infinite paused;
+}
+.sdt-listen-auto {
+  animation: sdt-listen-auto 6.4s -1.3s infinite paused;
+}
+.sdt-listen-loop {
+  animation: sdt-pulse 1.6s infinite paused;
+}
+@keyframes sdt-wobble {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+@keyframes sdt-key-ptt {
+  0%,
+  12%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  15%,
+  66% {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}
+@keyframes sdt-listen-ptt {
+  0%,
+  12%,
+  70%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  17%,
+  66% {
+    transform: scaleY(1);
+  }
+}
+@keyframes sdt-key-tog {
+  0%,
+  12%,
+  20%,
+  63%,
+  71%,
+  100% {
+    transform: translateY(0);
+  }
+  15%,
+  17%,
+  66%,
+  68% {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}
+@keyframes sdt-listen-tog {
+  0%,
+  15%,
+  69%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  19%,
+  66% {
+    transform: scaleY(1);
+  }
+}
+@keyframes sdt-key-auto {
+  0%,
+  6%,
+  34%,
+  55%,
+  60%,
+  81%,
+  86%,
+  100% {
+    transform: translateY(0);
+  }
+  7.5%,
+  33% {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+  57%,
+  58%,
+  83%,
+  84% {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+}
+@keyframes sdt-listen-auto {
+  0%,
+  6%,
+  35%,
+  57%,
+  85%,
+  100% {
+    transform: scaleY(0.3);
+  }
+  8%,
+  33%,
+  59%,
+  83% {
+    transform: scaleY(1);
+  }
+}
+@keyframes sdt-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdt-anim,
+  .sdt-card:hover .sdt-bar,
+  .sdt-card:focus-visible .sdt-bar {
+    animation-play-state: paused !important;
+  }
+}

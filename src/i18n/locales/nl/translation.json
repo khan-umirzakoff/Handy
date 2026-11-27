@@ -392,7 +392,8 @@
           "toggle": "Tik op de sneltoets om de opname te starten, tik opnieuw om te stoppen"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Modellen",

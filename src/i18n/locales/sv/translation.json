@@ -392,7 +392,8 @@
           "toggle": "Tryck på genvägen för att starta inspelningen, tryck igen för att stoppa"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Modeller",

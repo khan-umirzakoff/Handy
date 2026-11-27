@@ -392,7 +392,8 @@
           "toggle": "Натиснете кратко комбинацията, за да започне записът, и отново, за да спре"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "Модели",

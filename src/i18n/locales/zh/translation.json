@@ -392,7 +392,8 @@
           "toggle": "轻按快捷键开始录音，再次轻按停止"
         }
       },
-      "shortcutsTitle": "Shortcuts"
+      "shortcutsTitle": "Shortcuts",
+      "appearanceTitle": "Appearance"
     },
     "models": {
       "title": "模型",
