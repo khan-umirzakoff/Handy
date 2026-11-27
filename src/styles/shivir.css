@@ -61,7 +61,6 @@
 
   /* Shape: big, soft corners on one scale, outer ≥ inner. Panel 24 > card 20 > popover 16 > control 12
    > menu item 10 (= popover 16 − its 6 padding) > key 8 > chip 6; buttons and tags are pills. */
-  --radius: 14px;
   --sv-radius-card: 20px;
   --sv-radius-panel: 24px;
 
@@ -79,9 +78,8 @@
   --sv-base: 250ms;
   --sv-slow: 400ms;
 
-  /* shadcn/ui semantic tokens, mapped onto the palette above. */
-  --background: var(--sv-surface);
-  --foreground: var(--sv-ink);
+  /* shadcn/ui semantic tokens, mapped onto the palette above. HeroUI owns --background, --foreground,
+     --accent, --muted, --border and --radius in this variant. */
   --card: var(--sv-surface);
   --card-foreground: var(--sv-ink);
   --popover: var(--sv-surface);
@@ -90,12 +88,8 @@
   --primary-foreground: #ffffff;
   --secondary: var(--sv-surface-3);
   --secondary-foreground: var(--sv-ink);
-  --muted: var(--sv-surface-2);
   --muted-foreground: var(--sv-ink-2);
-  --accent: var(--sv-surface-2);
-  --accent-foreground: var(--sv-ink);
   --destructive: var(--sv-danger);
-  --border: var(--sv-line);
   --input: var(--sv-line-strong);
   --ring: var(--sv-accent-line);
   --sidebar: var(--sv-canvas);
@@ -164,10 +158,13 @@
   --chart-3: #2f6774;
 }
 
-/* One focus ring for everything: solid accent, 2px, offset (≥3:1 on every surface). */
-:where(:focus-visible) {
-  outline: 2px solid var(--sv-accent);
-  outline-offset: 2px;
+/* One focus ring for everything: solid accent, 2px, offset (≥3:1 on every surface). In the base
+   layer, so HeroUI's own focus rings (components layer) replace it on its components. */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid var(--sv-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* Icons: one stroke weight everywhere (Lucide's 2 is heavy next to SF Pro at 13–15px). */
@@ -205,31 +202,38 @@
   box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sdt-card:is(:hover, :focus-visible) .sdt-bar {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"]) .sdt-bar {
     animation: sdt-wobble 0.45s ease-in-out infinite alternate;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-hbar {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"]) .sdt-hbar {
     animation: sdt-hwobble 0.45s ease-in-out infinite alternate;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-key-ptt {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-key-ptt {
     animation: sdt-key-ptt 3.2s -1.3s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-listen-ptt {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-listen-ptt {
     animation: sdt-listen-ptt 3.2s -1.3s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-key-tog {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-key-tog {
     animation: sdt-key-tog 3.2s -1.4s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-listen-tog {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-listen-tog {
     animation: sdt-listen-tog 3.2s -1.4s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-key-auto {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-key-auto {
     animation: sdt-key-auto 6.4s -1.3s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-listen-auto {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-listen-auto {
     animation: sdt-listen-auto 6.4s -1.3s infinite;
   }
-  .sdt-card:is(:hover, :focus-visible) .sdt-listen-loop {
+  .sdt-card:is(:hover, :focus-visible, [data-focus-visible="true"])
+    .sdt-listen-loop {
     animation: sdt-pulse 1.6s infinite;
   }
 }

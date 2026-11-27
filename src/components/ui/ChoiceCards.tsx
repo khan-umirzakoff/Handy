@@ -1,11 +1,5 @@
-import React, { useRef } from "react";
-
-const ARROWS: Record<string, number> = {
-  ArrowRight: 1,
-  ArrowDown: 1,
-  ArrowLeft: -1,
-  ArrowUp: -1,
-};
+import React from "react";
+import { Radio, RadioGroup } from "@heroui/react";
 
 export interface Choice<T extends string> {
   value: T;
@@ -25,8 +19,9 @@ interface ChoiceCardsProps<T extends string> {
 }
 
 /**
- * Show, don't tell: a setting picked by picture. A radio group (arrow keys move and pick, one tab
- * stop); the picked card gets the accent ring. Pictures move only on hover or focus (`sdt-*` CSS).
+ * Show, don't tell: a setting picked by picture. HeroUI's RadioGroup with card-style radios (arrow
+ * keys move and pick, one tab stop); the picked card gets the accent edge. Pictures move only on
+ * hover or focus (`sdt-*` CSS).
  */
 export function ChoiceCards<T extends string>({
   labelledBy,
@@ -35,73 +30,39 @@ export function ChoiceCards<T extends string>({
   onChange,
   disabled = false,
 }: ChoiceCardsProps<T>) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const onKeyDown = (e: React.KeyboardEvent, i: number) => {
-    const n = choices.length;
-    let next: number;
-    if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = n - 1;
-    else {
-      const dir = ARROWS[e.key];
-      if (!dir) return;
-      const sideways = e.key === "ArrowRight" || e.key === "ArrowLeft";
-      const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-      next = (i + (sideways && rtl ? -dir : dir) + n) % n;
-    }
-    e.preventDefault();
-    onChange(choices[next].value);
-    refs.current[next]?.focus();
-  };
-  // One tab stop: the picked card, or the first when the value matches none.
-  const tabbable = Math.max(
-    0,
-    choices.findIndex((c) => c.value === value),
-  );
-
   return (
-    <div
-      role="radiogroup"
+    <RadioGroup
       aria-labelledby={labelledBy}
-      aria-disabled={disabled || undefined}
-      className={`grid w-full grid-cols-[repeat(auto-fill,minmax(120px,152px))] gap-3 ${disabled ? "pointer-events-none opacity-50" : ""}`}
+      value={value}
+      onChange={(v) => onChange(v as T)}
+      isDisabled={disabled}
+      orientation="horizontal"
+      variant="secondary"
     >
-      {choices.map((choice, i) => {
-        const selected = choice.value === value;
-        return (
-          <button
-            key={choice.value}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="radio"
-            aria-checked={selected}
-            tabIndex={i === tabbable ? 0 : -1}
-            title={choice.hint}
-            disabled={disabled}
-            onClick={() => onChange(choice.value)}
-            onKeyDown={(e) => onKeyDown(e, i)}
-            className="sdt-card group/choice flex cursor-pointer flex-col gap-2 rounded-xl text-start"
-          >
-            <span
-              aria-hidden="true"
-              className={`relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-surface-2 transition-shadow duration-150 ${
-                selected
-                  ? "shadow-[0_0_0_2px_var(--sv-accent)]"
-                  : "shadow-[0_0_0_1px_var(--sv-line)] group-hover/choice:shadow-[0_0_0_1px_var(--sv-line-strong)]"
-              }`}
-            >
-              {choice.art}
-            </span>
-            <span
-              className={`text-[13px] font-medium ${selected ? "text-text" : "text-ink-2"}`}
-            >
-              {choice.label}
-            </span>
-          </button>
-        );
-      })}
-    </div>
+      <div className="grid w-full max-w-[640px] grid-cols-[repeat(3,minmax(0,1fr))] gap-3">
+        {choices.map((choice) => (
+          <Radio key={choice.value} value={choice.value} className="w-full">
+            <Radio.Content className="sdt-card group flex w-full flex-col items-stretch gap-3 rounded-3xl border-2 border-separator p-2 pb-3 transition-colors hover:border-border-tertiary data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft">
+              <span
+                aria-hidden="true"
+                title={choice.hint}
+                className="relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface-secondary"
+              >
+                {choice.art}
+              </span>
+              <span className="flex items-center gap-2 px-1">
+                {/* At the window's minimum the card's edge and tint alone show the pick. */}
+                <Radio.Control className="max-[900px]:hidden">
+                  <Radio.Indicator />
+                </Radio.Control>
+                <span className="min-w-0 text-sm leading-tight font-medium [overflow-wrap:anywhere]">
+                  {choice.label}
+                </span>
+              </span>
+            </Radio.Content>
+          </Radio>
+        ))}
+      </div>
+    </RadioGroup>
   );
 }

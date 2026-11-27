@@ -1,4 +1,5 @@
 import React from "react";
+import { Card } from "@heroui/react";
 
 interface SettingsGroupProps {
   title?: string;
@@ -6,24 +7,23 @@ interface SettingsGroupProps {
   children: React.ReactNode;
 }
 
+/** A HeroUI card: the group's title in its header, the rows split by separators. */
 export const SettingsGroup: React.FC<SettingsGroupProps> = ({
   title,
   description,
   children,
 }) => {
   return (
-    <section className="flex w-full flex-col gap-3">
+    <Card className="w-full gap-0 p-0">
       {title && (
-        <div className="px-1">
-          <h2 className="text-[13px] font-semibold text-ink-2">{title}</h2>
-          {description && (
-            <p className="mt-0.5 text-[13px] text-ink-3">{description}</p>
-          )}
-        </div>
+        <Card.Header className="px-5 pt-5 pb-1">
+          <Card.Title className="text-lg font-semibold">{title}</Card.Title>
+          {description && <Card.Description>{description}</Card.Description>}
+        </Card.Header>
       )}
-      <div className="rounded-tile bg-raised shadow-card overflow-visible">
-        <div className="divide-y divide-line">{children}</div>
-      </div>
-    </section>
+      <Card.Content className="gap-0 divide-y divide-separator">
+        {children}
+      </Card.Content>
+    </Card>
   );
 };

@@ -53,19 +53,20 @@ export const LanguageChip: React.FC<LanguageChipProps> = ({
     </bdi>
   );
   if (variant === "soft") {
+    // HeroUI's large chip (its BEM classes on our button, which keeps focus in the search).
     const soft =
-      "inline-flex h-[26px] shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-wash text-xs font-medium text-text";
-    if (locked) return <span className={`${soft} px-2.5`}>{name}</span>;
+      "chip chip--default chip--secondary chip--lg h-8 gap-1 whitespace-nowrap";
+    if (locked) return <span className={soft}>{name}</span>;
     return (
       <button
         type="button"
         aria-label={removeLabel}
         onMouseDown={(e) => e.preventDefault()}
         onClick={onRemove}
-        className={`group ${soft} cursor-pointer ps-2.5 pe-1.5 transition-colors hover:bg-line`}
+        className={`group ${soft} cursor-pointer pe-2 transition-colors hover:bg-default-hover`}
       >
         {name}
-        <span className="grid size-[14px] place-items-center text-ink-3 transition-colors group-hover:text-text">
+        <span className="grid size-4 place-items-center text-muted transition-colors group-hover:text-foreground">
           <RemoveIcon />
         </span>
       </button>

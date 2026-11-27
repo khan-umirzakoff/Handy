@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { Typography } from "@heroui/react";
 import { platform } from "@tauri-apps/plugin-os";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -382,7 +383,7 @@ function App() {
     content = (
       <div
         dir={direction}
-        className="h-screen flex flex-col select-none cursor-default bg-canvas"
+        className="h-screen flex flex-col select-none cursor-default bg-background text-foreground"
       >
         <ErrorBoundary context="What's New">
           <WhatsNewGate />
@@ -394,8 +395,8 @@ function App() {
             onSectionChange={setCurrentSection}
             footer={<Footer onShowHistory={showHistory} />}
           />
-          {/* The content panel: one big soft card on the canvas, scrolling inside. */}
-          <main className="my-2 me-2 flex flex-1 flex-col overflow-hidden rounded-sheet bg-surface shadow-card">
+          {/* The content: HeroUI cards straight on its background, scrolling inside. */}
+          <main className="flex flex-1 flex-col overflow-hidden">
             <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
               {/* Models fills the window: its table scrolls, not the page. */}
               <div
@@ -404,9 +405,13 @@ function App() {
                 <SecureInputWarning />
                 {currentSection !== "history" &&
                   currentSection !== "models" && (
-                    <h1 className="w-full font-heading text-[30px] leading-9 font-semibold tracking-[-0.02em]">
+                    <Typography
+                      type="h2"
+                      render={(props) => <h1 {...props} />}
+                      className="w-full"
+                    >
                       {t(SECTIONS_CONFIG[currentSection].labelKey)}
-                    </h1>
+                    </Typography>
                   )}
                 {renderSettingsContent(
                   currentSection,

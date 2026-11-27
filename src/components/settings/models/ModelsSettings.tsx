@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
+import { Typography } from "@heroui/react";
+import { Button } from "@/components/ui/Button";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useModelStore } from "@/stores/modelStore";
 import {
@@ -139,16 +141,20 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       {/* The title, and across from it where to change the languages the
           grades are for. */}
-      <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px] px-[12px]">
-        <h1 className="text-xl font-semibold">{t("settings.models.title")}</h1>
+      <div className="mb-[16px] flex flex-none items-center justify-between gap-[12px]">
+        {/* The same page title as every other section (App.tsx). */}
+        <Typography type="h2" render={(props) => <h1 {...props} />}>
+          {t("settings.models.title")}
+        </Typography>
         {onChangeLanguages && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onChangeLanguages}
-            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
+            className="shrink-0"
           >
             {t("settings.models.changeLanguages")}
-          </button>
+          </Button>
         )}
       </div>
       <div className="mx-[12px] mb-[16px] flex-none empty:hidden">

@@ -1,6 +1,8 @@
 /* Scope class detection to src/: scanning the project root walks Rust build
    output and made the first dev CSS compile take ~16s. */
 @import "tailwindcss" source(".");
+/* HeroUI v3 variant: its components, tokens and default theme. */
+@import "@heroui/styles";
 @import "./styles/theme.css";
 @import "./styles/shivir.css";
 @import "tw-animate-css";
@@ -22,10 +24,8 @@
    utilities */
 @theme inline {
   --color-text: var(--color-text);
-  --color-background: var(--color-background);
   --color-background-ui: var(--color-background-ui);
   --color-logo-primary: var(--color-logo-primary);
-  --color-warning: var(--color-warning);
   --color-error: var(--color-error);
   --color-moss: var(--color-moss);
   --color-plum: var(--color-plum);
@@ -40,42 +40,17 @@
   --color-ink-3: var(--color-ink-3);
   --color-line: var(--color-line);
   --color-line-strong: var(--color-line-strong);
-  /* Shape and type scales in px (the root is 15px, so Tailwind's rem steps would land on 11.25 or
-     13.125). Radius tiers: panel 24 · card 20 · popover 16 · control 12 · menu item 10 · key 8 · chip 6. */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 24px;
-  --text-xs: 12px;
-  --text-xs--line-height: 16px;
-  --text-sm: 13px;
-  --text-sm--line-height: 18px;
-  --text-base: 15px;
-  --text-base--line-height: 22px;
-  --text-lg: 17px;
-  --text-lg--line-height: 24px;
-  --text-xl: 20px;
-  --text-xl--line-height: 26px;
+  /* Radii and type scale: HeroUI's own (Tailwind defaults at a 16px root). */
   --font-heading: var(--sv-font-display);
   --font-sans: var(--sv-font);
   /* Shivir surfaces and states as utilities: bg-canvas, bg-surface-2, text-accent-ink, bg-success-soft… */
   --color-canvas: var(--sv-canvas);
-  --color-surface: var(--sv-surface);
   --color-raised: var(--sv-raised);
   --color-surface-2: var(--sv-surface-2);
   --color-surface-3: var(--sv-surface-3);
   --color-accent-fill: var(--sv-accent-fill);
   --color-accent-ink: var(--sv-accent);
-  --color-accent-soft: var(--sv-accent-soft);
   --color-accent-line: var(--sv-accent-line);
-  --color-success: var(--sv-success);
-  --color-success-soft: var(--sv-success-soft);
-  --color-warning-soft: var(--sv-warning-soft);
-  --color-danger: var(--sv-danger);
-  --color-danger-soft: var(--sv-danger-soft);
   /* Named apart from onboarding's --radius-card/--radius-panel (12/16), which stay as they are. */
   --radius-tile: var(--sv-radius-card);
   --radius-sheet: var(--sv-radius-panel);
@@ -97,12 +72,8 @@
   --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
-  --color-border: var(--border);
   --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
@@ -111,7 +82,6 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-foreground: var(--foreground);
 }
 
 /* Noto Sans CJK subset (see src/lib/utils/cjkFont.ts): Windows' CJK fonts
@@ -262,7 +232,7 @@
 
 :root {
   /* Typography */
-  font-size: 15px;
+  font-size: 16px;
   line-height: 24px;
   font-weight: 400;
 
@@ -295,6 +265,25 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+}
+
+/* HeroUI's accent is Shivir's one brand colour; its neutrals, radii, shadows and type stay its own.
+   Dark uses the light ink as the fill, with dark text on it. `.dark` is set by applyTheme(). */
+:root {
+  --accent: #2a7385;
+  --accent-foreground: #ffffff;
+  --accent-soft-foreground: #276e80;
+}
+/* HeroUI's light muted text (#71717a) reads 4.4:1 on its #f5f5f5 page and 4.1:1 on grey chips;
+   one step darker passes 4.5:1 on both (scripts/ui-audit.ts). Dark mode keeps HeroUI's. */
+:root:not(.dark):not([data-theme="dark"]) {
+  --muted: #66666e;
+}
+:root.dark,
+:root[data-theme="dark"] {
+  --accent: #8fd0dd;
+  --accent-foreground: #0f2a30;
+  --accent-soft-foreground: #8fd0dd;
 }
 
 :root[data-theme="dark"] {

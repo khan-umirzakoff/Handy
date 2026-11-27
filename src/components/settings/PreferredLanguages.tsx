@@ -63,8 +63,8 @@ const CheckIcon = () => (
   </svg>
 );
 
-// Matches the row's gap-1.
-const CHIP_GAP = 4;
+// Matches the row's gap-1.5.
+const CHIP_GAP = 6;
 
 /**
  * How many of `measure`'s chips fit in `box`, leaving room for "+N" (the
@@ -129,9 +129,9 @@ const LanguageMenu: React.FC<{
       onMouseDown={(e) => {
         if (e.target !== inputRef.current) e.preventDefault();
       }}
-      className="absolute end-0 top-full z-50 mt-1 w-[248px] overflow-hidden rounded-lg border border-line bg-background text-start shadow-lg"
+      className="absolute end-0 top-full z-50 mt-2 w-[264px] overflow-hidden rounded-3xl bg-overlay text-start shadow-overlay"
     >
-      <label className="flex items-center gap-2 border-b border-line px-3 text-ink-3">
+      <label className="flex items-center gap-2 border-b border-separator px-4 text-muted">
         <SearchIcon />
         <input
           ref={inputRef}
@@ -147,10 +147,10 @@ const LanguageMenu: React.FC<{
             // Escape with a query clears it; without one, the menu closes.
             if (picker.onKeyDown(e)) e.stopPropagation();
           }}
-          className="h-9 w-full min-w-0 bg-transparent text-sm text-text outline-none placeholder:text-ink-3"
+          className="h-11 w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-field-placeholder"
         />
       </label>
-      <div className="max-h-56 overflow-y-auto p-1">
+      <div className="max-h-60 overflow-y-auto p-1.5">
         {rows.map((l) => {
           const name = picker.nameOf(l.code);
           const picked = languages.includes(l.code);
@@ -166,10 +166,10 @@ const LanguageMenu: React.FC<{
               onClick={() => picker.toggle(l.code)}
               // Picked rows are only ticked: unlike Dropdown's one choice,
               // several fills would stack into stripes.
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm transition-colors disabled:cursor-default ${
+              className={`flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-sm transition-colors disabled:cursor-default ${
                 highlighted
-                  ? "bg-wash"
-                  : "hover:bg-wash disabled:hover:bg-transparent"
+                  ? "bg-default"
+                  : "hover:bg-default disabled:hover:bg-transparent"
               }`}
             >
               <span
@@ -179,10 +179,10 @@ const LanguageMenu: React.FC<{
                 {l.native}
               </span>
               {l.native !== name && (
-                <span className="truncate text-xs text-ink-3">{name}</span>
+                <span className="truncate text-xs text-muted">{name}</span>
               )}
               <span
-                className={`ms-auto flex w-4 shrink-0 ${locked ? "text-ink-3" : "text-ink-2"}`}
+                className={`ms-auto flex w-4 shrink-0 ${locked ? "text-muted" : "text-accent"}`}
               >
                 {picked && <CheckIcon />}
               </span>
@@ -190,7 +190,7 @@ const LanguageMenu: React.FC<{
           );
         })}
         {!rows.length && (
-          <div className="px-2 py-3 text-center text-xs text-ink-3">
+          <div className="px-2 py-3 text-center text-xs text-muted">
             {t("settings.general.preferredLanguages.noMatch", {
               query: query.trim(),
             })}
@@ -269,7 +269,7 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
   );
   const moreLabel = hidden.length ? languageList(hidden, ui) : undefined;
   const moreClasses =
-    "inline-flex h-[26px] shrink-0 items-center rounded-md px-2 text-xs font-medium tabular-nums";
+    "chip chip--default chip--lg h-8 cursor-pointer tabular-nums";
 
   const weak = languages.filter(isWeakLanguage);
 
@@ -295,17 +295,17 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
             closeMenu();
             addRef.current?.focus();
           }}
-          className="relative flex min-w-0 flex-1 items-center gap-1"
+          className="relative flex min-w-0 flex-1 items-center gap-1.5"
         >
           <div
             ref={boxRef}
-            className="relative flex min-w-0 flex-1 items-center justify-end gap-1 overflow-hidden"
+            className="relative flex min-w-0 flex-1 items-center justify-end gap-1.5 overflow-hidden"
           >
             {/* Every chip, unseen, to measure how many fit. */}
             <div
               ref={measureRef}
               aria-hidden="true"
-              className="invisible absolute start-0 top-0 flex gap-1"
+              className="invisible absolute start-0 top-0 flex gap-1.5"
             >
               {languages.map(chip)}
               <span className={moreClasses}>{`+${languages.length}`}</span>
@@ -319,9 +319,7 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
                 aria-expanded={open}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={toggleMenu}
-                className={`${moreClasses} cursor-pointer transition-colors hover:bg-line hover:text-text ${
-                  open ? "bg-line text-text" : "bg-wash text-ink-2"
-                }`}
+                className={`${moreClasses} chip--secondary transition-colors hover:bg-default-hover`}
               >
                 {`+${hidden.length}`}
               </button>
@@ -338,9 +336,9 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
             aria-expanded={open}
             onMouseDown={(e) => e.preventDefault()}
             onClick={toggleMenu}
-            className={`inline-flex h-[26px] shrink-0 cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-md text-xs font-medium transition-colors hover:bg-wash hover:text-text ${
-              languages.length ? "w-[26px]" : "px-2"
-            } ${open ? "bg-wash text-text" : "text-ink-2"}`}
+            className={`button button--sm button--ghost shrink-0 ${
+              languages.length ? "button--icon-only" : ""
+            } ${open ? "bg-default" : ""}`}
           >
             <PlusIcon />
             {/* With nothing picked, + alone would say too little. */}
@@ -357,7 +355,7 @@ export const PreferredLanguages: React.FC<PreferredLanguagesProps> = ({
       </SettingContainer>
 
       {weak.length > 0 && (
-        <p className="-mt-1 mb-0 px-4 pb-2 text-end text-xs text-ink-3">
+        <p className="-mt-1 mb-0 px-5 pb-3 text-end text-xs text-muted">
           {t("settings.general.preferredLanguages.weak", {
             languages: languageList(weak, ui),
           })}

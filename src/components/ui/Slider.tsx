@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Slider as HeroSlider } from "@heroui/react";
 import { SettingContainer } from "./SettingContainer";
 import { ResetButton } from "./ResetButton";
 
@@ -20,6 +21,7 @@ interface SliderProps {
   isResetting?: boolean;
 }
 
+/** A settings row with HeroUI's slider and the value beside it. */
 export const Slider: React.FC<SliderProps> = ({
   value,
   onChange,
@@ -37,9 +39,6 @@ export const Slider: React.FC<SliderProps> = ({
   isResetting = false,
 }) => {
   const { t } = useTranslation();
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange(parseFloat(e.target.value));
-  };
 
   return (
     <SettingContainer
@@ -50,37 +49,36 @@ export const Slider: React.FC<SliderProps> = ({
       layout="horizontal"
       disabled={disabled}
     >
-      <div className="w-full">
-        <div className="flex items-center space-x-1 h-6">
-          <input
-            type="range"
-            aria-label={label}
-            min={min}
-            max={max}
-            step={step}
-            value={value}
-            onChange={handleChange}
-            disabled={disabled}
-            className="sv-range flex-grow h-1.5 rounded-full appearance-none cursor-pointer focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{
-              background: `linear-gradient(to right, var(--sv-accent-fill) ${
-                ((value - min) / (max - min)) * 100
-              }%, var(--sv-surface-3) ${((value - min) / (max - min)) * 100}%)`,
-            }}
+      <div className="flex items-center gap-3">
+        <HeroSlider
+          aria-label={label}
+          value={value}
+          onChange={(v) => onChange(v as number)}
+          minValue={min}
+          maxValue={max}
+          step={step}
+          isDisabled={disabled}
+          className="w-52"
+        >
+          <HeroSlider.Track>
+            <HeroSlider.Fill />
+            <HeroSlider.Thumb />
+          </HeroSlider.Track>
+        </HeroSlider>
+        {showValue && (
+          <span
+            className={`w-11 text-end text-sm font-medium tabular-nums ${disabled ? "text-muted" : "text-foreground"}`}
+          >
+            {formatValue(value)}
+          </span>
+        )}
+        {onReset && (
+          <ResetButton
+            onClick={onReset}
+            disabled={disabled || isResetting}
+            ariaLabel={t("common.resetSetting", { setting: label })}
           />
-          {showValue && (
-            <span className="text-sm font-medium text-text w-12 text-end">
-              {formatValue(value)}
-            </span>
-          )}
-          {onReset && (
-            <ResetButton
-              onClick={onReset}
-              disabled={disabled || isResetting}
-              ariaLabel={t("common.resetSetting", { setting: label })}
-            />
-          )}
-        </div>
+        )}
       </div>
     </SettingContainer>
   );

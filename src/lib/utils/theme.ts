@@ -23,6 +23,16 @@ export const THEME_OPTIONS: Theme[] = ["system", "light", "dark"];
 const isTheme = (value: unknown): value is Theme =>
   value === "system" || value === "light" || value === "dark";
 
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+/** HeroUI's dark palette keys on a `dark` class: the forced theme, else the OS. */
+const syncDarkClass = () => {
+  const root = document.documentElement;
+  const forced = root.dataset.theme;
+  root.classList.toggle("dark", forced ? forced === "dark" : darkQuery.matches);
+};
+darkQuery.addEventListener("change", syncDarkClass);
+
 /** Apply a theme to the document root and remember it for the next launch. */
 export const applyTheme = (theme: Theme): void => {
   const root = document.documentElement;
@@ -31,6 +41,7 @@ export const applyTheme = (theme: Theme): void => {
   } else {
     root.dataset.theme = theme;
   }
+  syncDarkClass();
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {

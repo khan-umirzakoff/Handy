@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "motion/react";
-import { Keycaps } from "@/components/shared/Keycaps";
-import type { OSType } from "@/lib/utils/keyboard";
+import { Card, Chip, Kbd } from "@heroui/react";
+import { keycapLabel, keycapLabels, type OSType } from "@/lib/utils/keyboard";
 
 const STEPS = ["hold", "speak", "release"] as const;
 const BARS = [0.35, 0.7, 1, 0.55, 0.85, 0.4, 0.65];
@@ -43,12 +43,31 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
   const words = line.split(" ");
 
   return (
-    <section
+    <Card
+      render={(props) => <section {...props} />}
       aria-label={t("home.howItWorks")}
-      className="flex w-full flex-col gap-6 rounded-tile bg-[linear-gradient(160deg,var(--sv-accent-soft),var(--sv-surface-2)_70%)] p-8"
+      className="w-full gap-7 bg-[linear-gradient(160deg,var(--accent-soft),var(--surface)_70%)] p-8"
     >
-      <div className="flex items-center justify-center gap-8">
-        <Keycaps binding={binding} osType={osType} pressed={shown === 0} />
+      <div className="flex flex-wrap items-center justify-center gap-6">
+        <span
+          role="img"
+          aria-label={keycapLabel(binding, osType)}
+          className="flex gap-1.5"
+        >
+          {keycapLabels(binding, osType).map((key, i) => (
+            <Kbd
+              key={i}
+              aria-hidden="true"
+              className={`h-11 min-w-11 justify-center px-3 text-base font-semibold transition-[transform,background-color,color,box-shadow] duration-100 ${
+                shown === 0
+                  ? "translate-y-[3px] bg-accent text-accent-foreground"
+                  : "bg-surface text-foreground shadow-[0_3px_0_0_var(--border-tertiary)]"
+              }`}
+            >
+              {key}
+            </Kbd>
+          ))}
+        </span>
 
         <div className="flex h-11 w-[132px] items-center justify-center gap-[5px] rounded-full bg-[#141617] px-5 shadow-pop">
           {BARS.map((h, i) => (
@@ -70,7 +89,7 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
           ))}
         </div>
 
-        <div className="flex h-11 min-w-[220px] items-center rounded-xl bg-surface px-4 text-[14px] shadow-card">
+        <div className="flex h-11 min-w-[220px] items-center rounded-field bg-field px-4 text-sm text-field-foreground shadow-field">
           <span className="truncate">
             {words.map((w, i) => (
               <motion.span
@@ -88,25 +107,25 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
           </span>
           <span
             aria-hidden="true"
-            className="ms-0.5 h-5 w-[2px] motion-safe:animate-pulse rounded-full bg-accent-fill"
+            className="ms-0.5 h-5 w-[2px] motion-safe:animate-pulse rounded-full bg-accent"
           />
         </div>
       </div>
 
       <ol className="flex items-center justify-center gap-2">
         {STEPS.map((s, i) => (
-          <li
-            key={s}
-            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300 ${
-              reduce || i === step
-                ? "bg-surface text-text shadow-card"
-                : "text-ink-3"
-            }`}
-          >
-            {t(`home.steps.${s}`)}
+          <li key={s}>
+            <Chip
+              size="lg"
+              color={reduce || i === step ? "accent" : "default"}
+              variant={reduce || i === step ? "soft" : "tertiary"}
+              className={`transition-colors duration-300 ${reduce || i === step ? "" : "text-muted"}`}
+            >
+              {t(`home.steps.${s}`)}
+            </Chip>
           </li>
         ))}
       </ol>
-    </section>
+    </Card>
   );
 };

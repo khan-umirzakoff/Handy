@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Button, Kbd } from "@heroui/react";
 import { formatKeyCombination } from "../../lib/utils/keyboard";
 import { ResetButton } from "../ui/ResetButton";
 import { SettingContainer } from "../ui/SettingContainer";
@@ -47,7 +48,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
+        <div className="text-sm text-muted">
           {t("settings.general.shortcut.loading")}
         </div>
       </SettingContainer>
@@ -63,7 +64,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
+        <div className="text-sm text-muted">
           {t("settings.general.shortcut.none")}
         </div>
       </SettingContainer>
@@ -79,7 +80,7 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
         descriptionMode={descriptionMode}
         grouped={grouped}
       >
-        <div className="text-sm text-ink-3">
+        <div className="text-sm text-muted">
           {t("settings.general.shortcut.none")}
         </div>
       </SettingContainer>
@@ -105,23 +106,26 @@ export const ShortcutInput: React.FC<ShortcutInputProps> = ({
       disabled={disabled}
       layout="horizontal"
     >
-      <div className="flex items-center space-x-1">
+      <div className="flex items-center gap-1">
         {capturing ? (
           <div
             ref={shortcutRef}
-            className="px-2 py-1 text-sm font-semibold border border-accent-ink bg-logo-primary/20 rounded-md"
+            className="flex h-10 items-center rounded-3xl bg-accent-soft px-4 text-sm font-semibold text-accent-soft-foreground ring-2 ring-accent"
           >
             {partial
               ? formatKeyCombination(partial, osType)
               : t("settings.general.shortcut.pressKeys")}
           </div>
         ) : (
-          <div
-            className="px-2 py-1 text-sm font-semibold bg-wash border border-line-strong hover:bg-logo-primary/10 rounded-md cursor-pointer hover:border-accent-line"
-            onClick={start}
-          >
-            {formatKeyCombination(binding.current_binding, osType)}
-          </div>
+          <Button variant="outline" onPress={start} className="gap-1 px-2">
+            {formatKeyCombination(binding.current_binding, osType)
+              .split(" + ")
+              .map((key, i) => (
+                <Kbd key={i} className="h-7 px-2.5 text-sm text-foreground">
+                  {key}
+                </Kbd>
+              ))}
+          </Button>
         )}
         <ResetButton
           ariaLabel={t("common.resetSetting", { setting: translatedName })}

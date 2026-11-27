@@ -1,4 +1,5 @@
 import React from "react";
+import { Spinner } from "@heroui/react";
 import { SettingContainer } from "./SettingContainer";
 import { Switch } from "./Switch";
 
@@ -42,7 +43,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
       />
       {isUpdating && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-4 h-4 border-2 border-accent-ink border-t-transparent rounded-full animate-spin"></div>
+          <Spinner size="sm" color="accent" />
         </div>
       )}
     </SettingContainer>

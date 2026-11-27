@@ -1,5 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@heroui/react";
 import {
   Cog,
   Cpu,
@@ -116,27 +117,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
           const Icon = section.icon;
           const isActive = activeSection === section.id;
           return (
-            <button
+            <Button
               key={section.id}
-              type="button"
+              size="lg"
+              fullWidth
+              variant="ghost"
               aria-current={isActive ? "page" : undefined}
-              onClick={() => onSectionChange(section.id)}
-              className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-start text-[14px] font-medium transition-[background-color,box-shadow,color] duration-200 ease-soft ${
+              onPress={() => onSectionChange(section.id)}
+              className={`justify-start gap-3 px-3 font-medium ${
                 isActive
-                  ? "bg-surface text-text shadow-card"
-                  : "text-ink-2 hover:bg-surface/60 hover:text-text"
+                  ? "bg-surface text-foreground shadow-surface"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               <Icon
-                width={18}
-                height={18}
                 strokeWidth={1.8}
-                className={`shrink-0 ${isActive ? "text-accent-ink" : "text-ink-3 group-hover:text-ink-2"}`}
+                className={isActive ? "text-accent" : undefined}
               />
               <span className="truncate" title={t(section.labelKey)}>
                 {t(section.labelKey)}
               </span>
-            </button>
+            </Button>
           );
         })}
       </div>

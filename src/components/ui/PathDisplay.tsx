@@ -17,8 +17,12 @@ export const PathDisplay: React.FC<PathDisplayProps> = ({
 
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 min-w-0 px-2 py-2 bg-wash border border-line-strong rounded-lg text-xs font-mono break-all select-text cursor-text">
-        {path}
+      {/* A read-only HeroUI field on one line; the full path is in the title and selectable. */}
+      <div
+        title={path}
+        className="flex h-9 min-w-0 flex-1 cursor-text items-center rounded-field bg-default px-3 font-mono text-xs text-foreground select-text"
+      >
+        <span className="truncate">{path}</span>
       </div>
       <Button
         onClick={onOpen}

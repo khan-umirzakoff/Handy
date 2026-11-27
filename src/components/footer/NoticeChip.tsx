@@ -48,10 +48,10 @@ const NoticeChip: React.FC = () => {
       data-notices
       aria-expanded={panelOpen}
       onClick={panelOpen ? hide : openPanel}
-      className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-ink-2 transition-colors hover:text-text aria-expanded:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
+      className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-sm text-muted transition-colors hover:text-foreground aria-expanded:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <NoticeBadgeIcon
-        className={`h-3 w-3 ${errors > 0 ? "text-error" : "text-warning"}`}
+        className={`h-3 w-3 ${errors > 0 ? "text-danger" : "text-warning"}`}
       />
       {chipText}
     </button>

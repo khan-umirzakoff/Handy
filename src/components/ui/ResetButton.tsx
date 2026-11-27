@@ -1,5 +1,6 @@
 import React from "react";
-import ResetIcon from "../icons/ResetIcon";
+import { Button } from "@heroui/react";
+import { RotateCcw } from "lucide-react";
 
 interface ResetButtonProps {
   onClick: () => void;
@@ -9,20 +10,18 @@ interface ResetButtonProps {
   children?: React.ReactNode;
 }
 
+/** HeroUI's ghost icon button with a reset arrow. */
 export const ResetButton: React.FC<ResetButtonProps> = React.memo(
   ({ onClick, disabled = false, className = "", ariaLabel, children }) => (
-    <button
-      type="button"
+    <Button
+      isIconOnly
+      variant="ghost"
       aria-label={ariaLabel}
-      className={`p-1 rounded-md border border-transparent transition-all duration-150 ${
-        disabled
-          ? "opacity-50 cursor-not-allowed text-ink-3"
-          : "hover:bg-logo-primary/20 active:bg-logo-primary/50 active:translate-y-[1px] hover:cursor-pointer hover:border-accent-line text-text"
-      } ${className}`}
-      onClick={onClick}
-      disabled={disabled}
+      className={`text-muted ${className}`}
+      onPress={onClick}
+      isDisabled={disabled}
     >
-      {children ?? <ResetIcon />}
-    </button>
+      {children ?? <RotateCcw />}
+    </Button>
   ),
 );

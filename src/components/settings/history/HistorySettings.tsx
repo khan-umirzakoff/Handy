@@ -39,12 +39,14 @@ import { HomeHeader } from "@/components/hub/HomeHeader";
 import { DictationDemo } from "@/components/hub/DictationDemo";
 import { formatDay } from "@/lib/utils/dayLabel";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/kit/dropdown-menu";
+  Button,
+  Card,
+  Chip,
+  Dropdown,
+  Label,
+  Separator,
+  Tooltip,
+} from "@heroui/react";
 import { useSettings } from "@/hooks/useSettings";
 import {
   pickAndTranscribeFiles,
@@ -59,18 +61,17 @@ const IconButton: React.FC<{
   active?: boolean;
   children: React.ReactNode;
 }> = ({ onClick, title, disabled, active, children }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    disabled={disabled}
+  <Button
+    isIconOnly
+    size="sm"
+    variant="ghost"
+    onPress={onClick}
+    isDisabled={disabled}
     aria-label={title}
-    className={`flex size-8 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 hover:bg-surface-3 ${
-      active ? "text-accent-ink" : "text-ink-3 hover:text-text"
-    }`}
-    title={title}
+    className={active ? "text-accent" : "text-muted"}
   >
     {children}
-  </button>
+  </Button>
 );
 
 const PAGE_SIZE = 30;
@@ -86,8 +87,8 @@ const TRANSCRIBE_PULSE = {
 const TranscribePulseKeyframes: React.FC = () => (
   <style>{`
     @keyframes transcribe-pulse {
-      0%, 100% { color: var(--color-ink-3); }
-      50% { color: var(--color-text); }
+      0%, 100% { color: var(--muted); }
+      50% { color: var(--foreground); }
     }
   `}</style>
 );
@@ -96,9 +97,9 @@ const TranscribePulseKeyframes: React.FC = () => (
 const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
   const { t } = useTranslation();
   return (
-    <div className="px-4 py-2 pb-5 flex flex-col gap-3">
+    <div className="flex flex-col gap-2 px-5 py-4">
       <span
-        className="flex items-center gap-1 min-w-0 h-7 text-sm text-ink-3"
+        className="flex h-7 min-w-0 items-center gap-1 text-sm text-muted"
         title={read.name}
       >
         <FileAudio width={14} height={14} className="shrink-0" />
@@ -123,15 +124,18 @@ const HeaderButton: React.FC<HeaderButtonProps> = ({
   label,
   icon: Icon,
 }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    title={label}
-    aria-label={label}
-    className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors duration-150 hover:bg-surface-3 hover:text-text cursor-pointer"
-  >
-    <Icon width={18} height={18} strokeWidth={1.8} />
-  </button>
+  <Tooltip delay={500} closeDelay={0}>
+    <Button
+      isIconOnly
+      size="lg"
+      variant="tertiary"
+      onPress={onClick}
+      aria-label={label}
+    >
+      <Icon strokeWidth={1.8} />
+    </Button>
+    <Tooltip.Content placement="bottom">{label}</Tooltip.Content>
+  </Tooltip>
 );
 
 export const HistorySettings: React.FC = () => {
@@ -348,27 +352,30 @@ export const HistorySettings: React.FC = () => {
       ) : (
         <AudioPlayerGroup>
           {reads.length > 0 && (
-            <div className="overflow-hidden rounded-tile bg-raised shadow-card divide-y divide-line">
+            <Card className="gap-0 p-0 divide-y divide-separator">
               {reads.map((read) => (
                 <FileReadRow key={`read-${read.id}`} read={read} />
               ))}
-            </div>
+            </Card>
           )}
           {groups.map((group) => (
-            <section
+            <Card
               key={group.key}
+              render={(props) => <section {...props} />}
               aria-labelledby={`day-${group.key}`}
-              className="flex flex-col gap-3"
+              className="gap-0 p-0"
             >
-              <h2
-                id={`day-${group.key}`}
-                className="px-1 text-[13px] font-semibold text-ink-2 first-letter:uppercase"
-              >
-                {group.label}
-              </h2>
+              <Card.Header className="px-5 pt-5 pb-2">
+                <h2
+                  id={`day-${group.key}`}
+                  className="text-lg font-semibold first-letter:uppercase"
+                >
+                  {group.label}
+                </h2>
+              </Card.Header>
               <ul
                 role="list"
-                className="overflow-hidden rounded-tile bg-raised shadow-card divide-y divide-line"
+                className="divide-y divide-separator overflow-hidden rounded-b-3xl"
               >
                 {group.entries.map((entry) => (
                   <HistoryEntryComponent
@@ -386,7 +393,7 @@ export const HistorySettings: React.FC = () => {
                   />
                 ))}
               </ul>
-            </section>
+            </Card>
           ))}
           {/* Sentinel for infinite scroll */}
           <div ref={sentinelRef} className="h-1" />
@@ -522,11 +529,11 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   }
 
   return (
-    <li className="group relative grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2">
+    <li className="group relative grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-hover focus-within:bg-surface-hover">
       <div className="flex flex-col items-start gap-1.5">
         <time
           dateTime={new Date(entry.timestamp * 1000).toISOString()}
-          className="pt-px text-[13px] leading-[22px] text-ink-3 tabular-nums"
+          className="pt-px text-sm leading-6 text-muted tabular-nums"
         >
           {time}
         </time>
@@ -535,7 +542,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             width={13}
             height={13}
             fill="currentColor"
-            className="text-accent-ink"
+            className="text-accent"
             aria-label={t("settings.history.unsave")}
           />
         )}
@@ -544,12 +551,12 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       <div className="flex min-w-0 flex-col items-start gap-1.5">
         <p
           ref={textRef}
-          className={`w-full text-[15px] leading-[23px] ${
+          className={`w-full text-base leading-6 ${
             retrying
-              ? "text-ink-2"
+              ? "text-muted"
               : hasTranscription
-                ? "text-text select-text cursor-text whitespace-pre-wrap break-words"
-                : "text-ink-3"
+                ? "text-foreground select-text cursor-text whitespace-pre-wrap break-words"
+                : "text-muted"
           }`}
           style={
             retrying
@@ -575,24 +582,24 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                 : t("settings.history.transcriptionFailed")}
         </p>
         {hasTranscription && !retrying && (expanded || overflows) && (
-          <button
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            className="text-[13px] font-medium text-accent-ink hover:underline cursor-pointer"
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => setExpanded(!expanded)}
+            className="-ms-3 text-accent-soft-foreground"
           >
             {expanded
               ? t("settings.history.showLess")
               : t("settings.history.showMore")}
-          </button>
+          </Button>
         )}
         {entry.source_name && (
-          <span
-            className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-[12px] text-ink-2"
-            title={entry.source_name}
-          >
+          <Chip className="max-w-full gap-1 text-muted">
             <FileAudio width={13} height={13} className="shrink-0" />
-            <span className="truncate">{entry.source_name}</span>
-          </span>
+            <Chip.Label className="truncate" title={entry.source_name}>
+              {entry.source_name}
+            </Chip.Label>
+          </Chip>
         )}
         {showAudio && (
           <AudioPlayer
@@ -604,7 +611,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       </div>
 
       <div
-        className={`absolute end-3 top-2.5 flex items-center gap-0.5 rounded-full bg-raised p-1 shadow-card transition-opacity duration-150 ${
+        className={`absolute end-3 top-2.5 flex items-center gap-0.5 rounded-full bg-overlay p-1 shadow-overlay transition-opacity duration-150 ${
           showAudio || showCopied || menuOpen
             ? "opacity-100"
             : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -637,54 +644,75 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             <Copy width={16} height={16} />
           )}
         </IconButton>
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                title={t("home.more")}
-                aria-label={t("home.more")}
-                className="flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-3 hover:text-text cursor-pointer"
-              />
-            }
+        <Dropdown isOpen={menuOpen} onOpenChange={setMenuOpen}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            aria-label={t("home.more")}
+            className="text-muted"
           >
             <Ellipsis width={16} height={16} />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onToggleSaved}>
-              <Star
-                width={16}
-                height={16}
-                fill={entry.saved ? "currentColor" : "none"}
-              />
-              {entry.saved
-                ? t("settings.history.unsave")
-                : t("settings.history.save")}
-            </DropdownMenuItem>
-            {retrying ? (
-              <DropdownMenuItem
-                disabled={cancelling}
-                onClick={() => {
+          </Button>
+          <Dropdown.Popover placement="bottom end" className="min-w-[200px]">
+            <Dropdown.Menu
+              disabledKeys={cancelling ? ["cancel"] : []}
+              onAction={(key) => {
+                if (key === "save") onToggleSaved();
+                else if (key === "cancel") {
                   setCancelling(true);
                   void cancelTranscription(entry.id);
-                }}
+                } else if (key === "retry") void retryTranscription(entry.id);
+                else if (key === "delete") void handleDeleteEntry();
+              }}
+            >
+              <Dropdown.Item
+                id="save"
+                textValue={
+                  entry.saved
+                    ? t("settings.history.unsave")
+                    : t("settings.history.save")
+                }
               >
-                <X width={16} height={16} />
-                {t("settings.history.cancelTranscription")}
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem onClick={() => retryTranscription(entry.id)}>
-                <RotateCcw width={16} height={16} />
-                {t("settings.history.retranscribe")}
-              </DropdownMenuItem>
-            )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onClick={handleDeleteEntry}>
-              <Trash2 width={16} height={16} />
-              {t("settings.history.delete")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                <Star
+                  className="size-4 shrink-0 text-muted"
+                  fill={entry.saved ? "currentColor" : "none"}
+                />
+                <Label>
+                  {entry.saved
+                    ? t("settings.history.unsave")
+                    : t("settings.history.save")}
+                </Label>
+              </Dropdown.Item>
+              {retrying ? (
+                <Dropdown.Item
+                  id="cancel"
+                  textValue={t("settings.history.cancelTranscription")}
+                >
+                  <X className="size-4 shrink-0 text-muted" />
+                  <Label>{t("settings.history.cancelTranscription")}</Label>
+                </Dropdown.Item>
+              ) : (
+                <Dropdown.Item
+                  id="retry"
+                  textValue={t("settings.history.retranscribe")}
+                >
+                  <RotateCcw className="size-4 shrink-0 text-muted" />
+                  <Label>{t("settings.history.retranscribe")}</Label>
+                </Dropdown.Item>
+              )}
+              <Separator />
+              <Dropdown.Item
+                id="delete"
+                variant="danger"
+                textValue={t("settings.history.delete")}
+              >
+                <Trash2 className="size-4 shrink-0 text-danger" />
+                <Label>{t("settings.history.delete")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
       </div>
     </li>
   );

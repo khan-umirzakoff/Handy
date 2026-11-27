@@ -246,10 +246,10 @@ export const ModelTable: React.FC<ModelTableProps> = ({
             setHighlighted(null);
             if (listRef.current) listRef.current.scrollTop = 0;
           }}
-          className={`flex h-[26px] shrink-0 cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-md px-[8px] text-small font-medium transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink ${
+          className={`flex h-[28px] shrink-0 cursor-pointer items-center gap-[6px] whitespace-nowrap rounded-full px-[10px] text-small font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
             filters[key]
-              ? "bg-line text-text"
-              : "text-ink-3 hover:bg-wash hover:text-text"
+              ? "bg-accent-soft text-accent-soft-foreground"
+              : "text-muted hover:bg-default hover:text-foreground"
           }`}
         >
           <Icon aria-hidden="true" className="size-[14px]" />
@@ -263,8 +263,11 @@ export const ModelTable: React.FC<ModelTableProps> = ({
     <ModelTableContext.Provider value={{ grading, actions, highlighted }}>
       <div
         ref={panelRef}
-        className={`group/list flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-panel bg-background text-start ${
-          thinEdge ? "border border-line" : "border-[1.5px] border-line-strong"
+        className={`group/list flex min-h-0 w-full flex-1 flex-col overflow-hidden text-start ${
+          thinEdge
+            ? // The Models page: a HeroUI card on the page background.
+              "rounded-[min(32px,var(--radius-3xl))] bg-surface shadow-surface"
+            : "rounded-panel border-[1.5px] border-line-strong bg-background"
         }`}
       >
         {/* The magnifier and input align with the marks and names columns. */}
@@ -312,7 +315,13 @@ export const ModelTable: React.FC<ModelTableProps> = ({
         {!empty && (
           // Heads sit outside the list so rows only clip at the list's edge. The
           // fade starts 1px up so no row sliver shows at fractional pixels.
-          <div className="relative z-[1] flex-none bg-background px-[6px] after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-[21px] after:bg-linear-to-b after:from-background after:to-transparent after:opacity-0 after:transition-opacity group-data-scrolled/list:after:opacity-100">
+          <div
+            className={`relative z-[1] flex-none px-[6px] after:pointer-events-none after:absolute after:inset-x-0 after:top-[calc(100%-1px)] after:h-[21px] after:bg-linear-to-b after:to-transparent after:opacity-0 after:transition-opacity group-data-scrolled/list:after:opacity-100 ${
+              thinEdge
+                ? "bg-surface after:from-surface"
+                : "bg-background after:from-background"
+            }`}
+          >
             <div
               ref={headsRef}
               className={`${rowGrid(actions)} h-[32px] px-[14px]`}

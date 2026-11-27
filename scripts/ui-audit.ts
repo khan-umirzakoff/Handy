@@ -28,14 +28,18 @@ type Report = {
 
 // Runs in the page: walks visible text and boxes, composites colours over their backgrounds.
 const audit = (): Report => {
+  // Any CSS colour (rgb, oklch, color-mix…) through a 1px canvas, so HeroUI's OKLCH tokens resolve.
+  const ctx = document.createElement("canvas").getContext("2d", {
+    willReadFrequently: true,
+  })!;
   const parse = (c: string): number[] => {
-    const m = c.match(/rgba?\(([^)]+)\)/);
-    if (!m) return [0, 0, 0, 0];
-    const p = m[1]
-      .split(/[ ,/]+/)
-      .filter(Boolean)
-      .map(Number);
-    return [p[0], p[1], p[2], p[3] ?? 1];
+    if (!c || c === "transparent") return [0, 0, 0, 0];
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = "rgba(0,0,0,0)";
+    ctx.fillStyle = c;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    return [r, g, b, a / 255];
   };
   const over = (top: number[], bottom: number[]) => {
     const a = top[3] + bottom[3] * (1 - top[3]);

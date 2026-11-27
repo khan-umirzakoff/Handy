@@ -1,5 +1,6 @@
 import React from "react";
-import { Tooltip } from "./Tooltip";
+import { Button, Tooltip } from "@heroui/react";
+import { Info } from "lucide-react";
 
 interface InfoTooltipProps {
   title?: React.ReactNode;
@@ -7,32 +8,30 @@ interface InfoTooltipProps {
   placement?: "above" | "below";
 }
 
-/** An info icon that explains something in a tooltip. */
+/** An info icon that explains something in a HeroUI tooltip. */
 export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   title,
   text,
   placement = "above",
 }) => (
-  <Tooltip title={title} text={text} placement={placement} showOnPress>
-    <button
-      type="button"
+  <Tooltip delay={380} closeDelay={0}>
+    <Button
+      isIconOnly
+      size="sm"
+      variant="ghost"
       aria-label="More information"
-      className="grid cursor-help text-ink-3 transition-colors duration-200 hover:text-accent-ink"
+      className="size-7 min-w-7 cursor-help text-muted"
     >
-      <svg
-        className="w-4 h-4"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={2}
-          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-    </button>
+      <Info />
+    </Button>
+    <Tooltip.Content
+      showArrow
+      placement={placement === "below" ? "bottom" : "top"}
+      className="max-w-[260px]"
+    >
+      <Tooltip.Arrow />
+      {title && <b className="block font-semibold">{title}</b>}
+      <span className={`block ${title ? "opacity-75" : ""}`}>{text}</span>
+    </Tooltip.Content>
   </Tooltip>
 );
