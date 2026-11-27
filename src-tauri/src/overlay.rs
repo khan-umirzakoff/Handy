@@ -885,6 +885,10 @@ pub struct DragInsets {
 #[tauri::command]
 #[specta::specta]
 pub fn begin_overlay_drag(app: AppHandle) -> Result<DragInsets, String> {
+    // A hidden bar must never become an invisible full-display click-catcher.
+    if settings::get_settings(&app).overlay_style == OverlayStyle::None {
+        return Err("the bar is hidden".to_string());
+    }
     let monitor = get_monitor_with_cursor(&app)
         .ok_or_else(|| "failed to determine the monitor containing the cursor".to_string())?;
     let scale = monitor.scale_factor();

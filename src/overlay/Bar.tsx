@@ -175,15 +175,21 @@ const Bar: React.FC = () => {
   const [hint, setHint] = useState(false);
   const hintRef = useRef(false);
   const hintTimer = useRef<number | undefined>(undefined);
+  // The window has grown for the hint (state for the render, ref for listeners).
+  const [hintReady, setHintReadyState] = useState(false);
+  const hintReadyRef = useRef(false);
+  const setHintReady = (v: boolean) => {
+    hintReadyRef.current = v;
+    setHintReadyState(v);
+  };
+  // The window is shrinking back after the hint; the pill waits hidden.
+  const [collapsing, setCollapsing] = useState(false);
   const [hole, setHole] = useState<{ x: number; y: number } | null>(null);
   const edgeRef = useRef<Edge>("bottom");
   edgeRef.current = edge;
   // The native listeners below are registered once; they reach the hint through these.
   const startHintRef = useRef(() => {});
-  const endHintRef = useRef((_collapse: boolean) => {});
-  // Native hover held back during the hint, applied when it ends: the hit test
-  // only reports changes, so it would not repeat a value it already sent.
-  const heldNativeHover = useRef(false);
+  const endHintRef = useRef((_collapse: boolean, _hovered?: boolean) => {});
 
   const hotAreaRef = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLDivElement>(null);
@@ -243,7 +249,6 @@ const Bar: React.FC = () => {
     void on<string>("overlay-position-changed", (e) => setEdge(edgeOf(e)));
     void on<boolean>("flowbar-native-hover", (h) => {
       nativeHover.current = true;
-      heldNativeHover.current = h;
       // The hint catches the whole display, so native hover means nothing then.
       if (!hintRef.current) setRawHover(h);
     });
@@ -455,11 +460,15 @@ const Bar: React.FC = () => {
     };
   }, [drag, fullDisplay, dropEdge, edge, anchorFor, nearestEdge, hideTip]);
   useEffect(() => {
-    const onResize = () =>
-      setFullDisplay(
+    const onResize = () => {
+      const full =
         window.innerWidth >= window.screen.availWidth - 2 &&
-          window.innerHeight >= window.screen.availHeight - 2,
-      );
+        window.innerHeight >= window.screen.availHeight - 2;
+      setFullDisplay(full);
+      // Something else shrank the grown window (a take's show_overlay_state, a
+      // pick in Settings): the hint is over, and there is nothing to collapse.
+      if (!full && hintReadyRef.current) endHintRef.current(false);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -468,33 +477,31 @@ const Bar: React.FC = () => {
   // Flow's FlowBarMoveHint: the display dims except a 180 px circle around the
   // pill, and a tooltip says the bar can be dragged. Hovering or pressing the
   // pill, a click elsewhere, a new take, or 6 s ends it.
-  const endHint = (collapse: boolean) => {
+  // The pill stays hidden while the window grows and shrinks: WebKit lays out
+  // after the native resize, so it would flash at its old spot for a frame
+  // (a drag hides it the same way).
+  const endHint = (collapse: boolean, hovered?: boolean) => {
     if (!hintRef.current) return;
     hintRef.current = false;
     window.clearTimeout(hintTimer.current);
     setHint(false);
+    setHintReady(false);
     setHole(null);
     hideTip();
-    if (nativeHover.current) setRawHover(heldNativeHover.current);
-    if (collapse)
-      void commands
-        .finishOverlayDrag(edgeRef.current)
-        .then(() => setFullDisplay(false));
+    // Native hover said "inside" for the whole display during the hint. Like
+    // Flow, only hovering the pill ends it hovered; otherwise ask the DOM.
+    if (nativeHover.current)
+      setRawHover(hovered ?? hotAreaRef.current?.matches(":hover") ?? false);
+    if (collapse) {
+      setCollapsing(true);
+      void commands.finishOverlayDrag(edgeRef.current).then(() => {
+        setFullDisplay(false);
+        setCollapsing(false);
+      });
+    }
   };
-  const startHint = async () => {
-    if (
-      hintRef.current ||
-      drag !== "idle" ||
-      dragOrigin.current ||
-      nativeRef.current !== "resting" ||
-      stageRef.current !== "none"
-    )
-      return;
-    hintRef.current = true;
-    setHint(true);
-    hideTip();
-    // Armed before the window grows, so nothing can keep the display caught.
-    hintTimer.current = window.setTimeout(() => endHint(true), MOVE_HINT_MS);
+  const growForHint = async () => {
+    if (!hintRef.current) return;
     const r = await commands.beginOverlayDrag();
     if (!hintRef.current) {
       // Ended while the window was growing: shrink it back, unless a drag
@@ -507,20 +514,40 @@ const Bar: React.FC = () => {
       return;
     }
     setInsets(r.data);
+    setHintReady(true);
     // The hub marks the one-time hint seen only once it really showed.
     void emitTo("main", "overlay-move-hint-shown").catch(() => {});
   };
-  startHintRef.current = () => void startHint();
+  const startHint = () => {
+    if (
+      !enabled ||
+      hintRef.current ||
+      collapsing ||
+      drag !== "idle" ||
+      dragOrigin.current ||
+      nativeRef.current !== "resting" ||
+      stageRef.current !== "none"
+    )
+      return;
+    hintRef.current = true;
+    setHint(true);
+    hideTip();
+    // Armed before the window grows, so nothing can keep the display caught.
+    hintTimer.current = window.setTimeout(() => endHint(true), MOVE_HINT_MS);
+    // Two frames, as for a drag: the pill is hidden before the window grows.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => void growForHint()),
+    );
+  };
+  startHintRef.current = startHint;
   endHintRef.current = endHint;
   useLayoutEffect(() => {
     const el = bubbleRef.current;
-    if (!hint || !fullDisplay || !el) return;
+    if (!hint || !hintReady || !fullDisplay || !el) return;
     const r = el.getBoundingClientRect();
     setHole({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     setTip({ kind: "move", anchor: el });
-    // insets: the island steps in by them once they arrive, and the window's
-    // resize can land before they do.
-  }, [hint, fullDisplay, edge, insets]);
+  }, [hint, hintReady, fullDisplay, edge, insets]);
   useEffect(() => () => window.clearTimeout(hintTimer.current), []);
 
   // ---- toast morph (§7) ----------------------------------------------------
@@ -770,7 +797,13 @@ const Bar: React.FC = () => {
         />
       )}
 
-      <div className={`island ${drag !== "idle" ? "hidden" : ""}`}>
+      <div
+        className={`island ${
+          drag !== "idle" || (hint && !(hintReady && fullDisplay)) || collapsing
+            ? "hidden"
+            : ""
+        }`}
+      >
         <div className="indicator-layer">
           <div className={`hover-area ${toastActive ? "suppressed" : ""}`}>
             <div
@@ -781,7 +814,8 @@ const Bar: React.FC = () => {
               }}
               onMouseLeave={() => {
                 if (!nativeHover.current) setRawHover(false);
-                hideTip();
+                // The move hint's tooltip outlives the pointer's way in.
+                if (!hintRef.current) hideTip();
               }}
             >
               <div className="bubble-wrapper" onMouseDown={onWrapperMouseDown}>
@@ -793,7 +827,7 @@ const Bar: React.FC = () => {
                   onClick={onBubbleClick}
                   onMouseEnter={(e) => {
                     if (hintRef.current) {
-                      endHint(true);
+                      endHint(true, true);
                       return;
                     }
                     if (state === "ready")

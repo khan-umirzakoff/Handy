@@ -25,6 +25,7 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
     const { getSetting, updateSetting } = useSettings();
     const styleId = useId();
     const positionId = useId();
+    const dragHintId = useId();
 
     const selectedStyle = (getSetting("overlay_style") ||
       "live") as OverlayStyle;
@@ -83,11 +84,12 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
                 variant="primary-soft"
                 size="sm"
                 onClick={() => void showBarMoveHint()}
+                aria-describedby={dragHintId}
               >
                 <Move className="size-4" aria-hidden="true" />
                 {t("settings.advanced.overlay.position.showMe")}
               </Button>
-              <span className="text-[13px] text-ink-2">
+              <span id={dragHintId} className="text-[13px] text-ink-2">
                 {t("settings.advanced.overlay.position.dragHint")}
               </span>
             </div>
