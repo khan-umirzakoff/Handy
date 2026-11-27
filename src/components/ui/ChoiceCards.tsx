@@ -42,7 +42,7 @@ export function ChoiceCards<T extends string>({
       <div className="grid w-full max-w-[640px] grid-cols-[repeat(3,minmax(0,1fr))] gap-3">
         {choices.map((choice) => (
           <Radio key={choice.value} value={choice.value} className="w-full">
-            <Radio.Content className="sdt-card group flex w-full flex-col items-stretch gap-3 rounded-3xl border-2 border-separator p-2 pb-3 transition-colors hover:border-border-tertiary data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft">
+            <Radio.Content className="sdt-card group flex w-full flex-col items-stretch gap-3 rounded-3xl border-2 border-[color-mix(in_oklab,var(--foreground)_12%,transparent)] p-2 pb-3 transition-colors hover:border-border-tertiary data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft">
               <span
                 aria-hidden="true"
                 title={choice.hint}

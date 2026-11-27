@@ -16,7 +16,9 @@ export const MicrophoneDropdown: React.FC<{
   tone?: "brand" | "neutral";
   /** After a microphone is picked and saved. */
   onPicked?: () => void;
-}> = ({ placement, tone, onPicked }) => {
+  /** After the list closes, picked or not. */
+  onClosed?: () => void;
+}> = ({ placement, tone, onPicked, onClosed }) => {
   const { t } = useTranslation();
   const {
     getSetting,
@@ -47,6 +49,7 @@ export const MicrophoneDropdown: React.FC<{
       options={microphoneOptions}
       selectedValue={selectedMicrophone}
       onSelect={handleMicrophoneSelect}
+      onClose={onClosed}
       placeholder={
         isLoading || audioDevices.length === 0
           ? t("settings.sound.microphone.loading")

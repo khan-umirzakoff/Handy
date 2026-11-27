@@ -20,7 +20,7 @@ export const PathDisplay: React.FC<PathDisplayProps> = ({
       {/* A read-only HeroUI field on one line; the full path is in the title and selectable. */}
       <div
         title={path}
-        className="flex h-9 min-w-0 flex-1 cursor-text items-center rounded-field bg-default px-3 font-mono text-xs text-foreground select-text"
+        className="flex h-9 min-w-0 flex-1 cursor-text items-center rounded-field bg-default px-3 shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] font-mono text-xs text-foreground select-text"
       >
         <span className="truncate">{path}</span>
       </div>

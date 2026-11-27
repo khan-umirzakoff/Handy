@@ -442,6 +442,13 @@ export const TryIt: React.FC<TryItProps> = ({
                     e.dismiss();
                     e.field.current?.focus({ preventScroll: true });
                   }}
+                  // The list opens in a portal; after React Aria returns focus to
+                  // the trigger, put it back in the practice field.
+                  onClosed={() =>
+                    requestAnimationFrame(() =>
+                      e.field.current?.focus({ preventScroll: true }),
+                    )
+                  }
                 />
               </div>
             </>

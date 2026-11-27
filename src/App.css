@@ -274,6 +274,23 @@
   --accent-foreground: #ffffff;
   --accent-soft-foreground: #276e80;
 }
+/* Status colours stay Shivir's: HeroUI's light amber is 2:1 and its red 3.2:1 on white. */
+:root {
+  --warning: var(--sv-warning);
+  --danger: var(--sv-danger);
+  --success: var(--sv-success);
+  /* Handy's background tokens (the window, onboarding, demo art) follow HeroUI's page, so the
+     window does not jump from #1c1d1f to HeroUI's near-black at launch. */
+  --light-color-background: var(--background);
+  --dark-color-background: var(--background);
+  /* HeroUI's base turns the root snapshot off and lets clicks through mid-transition;
+     onboarding's screen changes (screenTransitions.css) rely on both. */
+  view-transition-name: root;
+}
+::view-transition {
+  pointer-events: auto;
+}
+
 /* HeroUI's light muted text (#71717a) reads 4.4:1 on its #f5f5f5 page and 4.1:1 on grey chips;
    one step darker passes 4.5:1 on both (scripts/ui-audit.ts). Dark mode keeps HeroUI's. */
 :root:not(.dark):not([data-theme="dark"]) {

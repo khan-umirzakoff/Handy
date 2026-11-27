@@ -29,6 +29,7 @@
         "lucide-react": "^0.542.0",
         "motion": "^14.14.0",
         "react": "^19",
+        "react-aria-components": "^1.22.1",
         "react-dom": "^19",
         "react-i18next": "^16.4.1",
         "react-markdown": "^10.1.0",

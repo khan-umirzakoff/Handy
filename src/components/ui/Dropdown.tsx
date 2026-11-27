@@ -19,6 +19,8 @@ interface DropdownProps {
   placeholder?: string;
   disabled?: boolean;
   onOpen?: () => void;
+  /** After the list closes, picked or not. */
+  onClose?: () => void;
   /** Where the menu opens: below the button (default), or above it. */
   placement?: "below" | "above";
   /** Unused: HeroUI's list box has one selection look. */
@@ -34,6 +36,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   placeholder = "Select an option...",
   disabled = false,
   onOpen,
+  onClose,
   placement = "below",
 }) => {
   const { t } = useTranslation();
@@ -47,7 +50,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       placeholder={placeholder}
       value={selectedValue}
       onChange={(key) => key != null && onSelect(String(key))}
-      onOpenChange={(open) => open && onOpen?.()}
+      onOpenChange={(open) => (open ? onOpen?.() : onClose?.())}
       isDisabled={disabled}
       disabledKeys={options.filter((o) => o.disabled).map((o) => o.value)}
     >

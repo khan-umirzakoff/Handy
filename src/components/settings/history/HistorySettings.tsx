@@ -61,17 +61,20 @@ const IconButton: React.FC<{
   active?: boolean;
   children: React.ReactNode;
 }> = ({ onClick, title, disabled, active, children }) => (
-  <Button
-    isIconOnly
-    size="sm"
-    variant="ghost"
-    onPress={onClick}
-    isDisabled={disabled}
-    aria-label={title}
-    className={active ? "text-accent" : "text-muted"}
-  >
-    {children}
-  </Button>
+  // HeroUI's Button takes no `title`; the wrapper keeps the native hover hint.
+  <span title={title} className="inline-flex">
+    <Button
+      isIconOnly
+      size="sm"
+      variant="ghost"
+      onPress={onClick}
+      isDisabled={disabled}
+      aria-label={title}
+      className={active ? "text-accent" : "text-muted"}
+    >
+      {children}
+    </Button>
+  </span>
 );
 
 const PAGE_SIZE = 30;

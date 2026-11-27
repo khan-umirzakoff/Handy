@@ -158,13 +158,12 @@
   --chart-3: #2f6774;
 }
 
-/* One focus ring for everything: solid accent, 2px, offset (≥3:1 on every surface). In the base
-   layer, so HeroUI's own focus rings (components layer) replace it on its components. */
-@layer base {
-  :where(:focus-visible) {
-    outline: 2px solid var(--sv-accent);
-    outline-offset: 2px;
-  }
+/* One focus ring for everything: solid accent, 2px, offset (≥3:1 on every surface). Unlayered,
+   so it beats `focus:outline-none` utilities; React Aria elements (`data-rac`, i.e. HeroUI) draw
+   their own ring and are left alone. */
+:where(:focus-visible):not([data-rac]) {
+  outline: 2px solid var(--sv-accent);
+  outline-offset: 2px;
 }
 
 /* Icons: one stroke weight everywhere (Lucide's 2 is heavy next to SF Pro at 13–15px). */
