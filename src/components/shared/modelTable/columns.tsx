@@ -80,7 +80,7 @@ export const GradeTip: React.FC<{
   model: CatalogModel | undefined;
   /** The languages the chip grades: one, or all of yours. */
   langs: string[];
-  children: React.ReactElement;
+  children: React.ReactElement<{ "aria-describedby"?: string }>;
 }> = ({ grading, model, langs, children }) => {
   const { t, i18n } = useTranslation();
   const ui = i18n.language;
@@ -155,7 +155,7 @@ export const SpeedTip: React.FC<{
   /** It previews your words while you talk. */
   streaming: boolean;
   className?: string;
-  children: React.ReactElement;
+  children: React.ReactElement<{ "aria-describedby"?: string }>;
 }> = ({ grading, model, streaming, className, children }) => {
   const { t } = useTranslation();
   const key = (k: string) => `modelTable.rubric.${k}`;

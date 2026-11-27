@@ -9,28 +9,28 @@
   /* Palette source of truth. Each themed color is defined once as a
      light/dark pair; the active tokens below and the `data-theme` overrides
      in App.css reference these, so a hex value lives in exactly one place. */
-  --light-color-text: #0f0f0f;
-  --light-color-background: #fbfbfb;
-  --light-color-logo-primary: #faa2ca;
+  --light-color-text: #1c1d1f;
+  --light-color-background: #ffffff;
+  --light-color-logo-primary: #bfe0e6; /* Shivir: soft accent (was Handy pink) */
   --light-color-logo-stroke: #382731;
 
-  --dark-color-text: #fbfbfb;
-  --dark-color-background: #2c2b29;
-  --dark-color-logo-primary: #f28cbb;
+  --dark-color-text: #ececea;
+  --dark-color-background: #1c1d1f;
+  --dark-color-logo-primary: #2f6774;
 
   /* Status colors. Each has a -wash tint below. */
-  --light-color-warning: #d97706;
-  --light-color-error: #dc2626;
-  --dark-color-warning: #fbbf24;
-  --dark-color-error: #f87171;
+  --light-color-warning: #93600f;
+  --light-color-error: #ae433d;
+  --dark-color-warning: #e6b566;
+  --dark-color-error: #f0928b;
 
   /* Success. Pink already means "recording", so it gets its own hue. */
-  --light-color-moss: #2f7d5b;
-  --dark-color-moss: #86c9a4;
+  --light-color-moss: #347b5a;
+  --dark-color-moss: #7cc9a0;
 
   /* Plum: the ink for keycaps and picked items. */
-  --light-color-plum: var(--light-color-logo-stroke);
-  --dark-color-plum: var(--dark-color-text);
+  --light-color-plum: #276e80;
+  --dark-color-plum: #8fd0dd;
 
   /* Demo's drawn app window. */
   --light-color-demo-window: var(--light-color-background);
@@ -124,7 +124,7 @@
   );
 
   /* Tokens that do not change between light and dark */
-  --color-background-ui: #da5893;
+  --color-background-ui: #2a7385; /* Shivir accent fill (was Handy pink) */
   --color-mid-gray: #808080;
 
   /* Active palette — defaults to light, follows the OS via the media query
@@ -150,15 +150,11 @@
   --color-error-wash: var(--light-color-error-wash);
 
   /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
-  --color-ink-2: color-mix(in srgb, var(--color-text) 60%, transparent);
-  --color-ink-3: var(--color-mid-gray);
-  --color-line-strong: color-mix(
-    in srgb,
-    var(--color-mid-gray) 80%,
-    transparent
-  );
-  --color-line: color-mix(in srgb, var(--color-mid-gray) 20%, transparent);
-  --color-wash: color-mix(in srgb, var(--color-mid-gray) 10%, transparent);
+  --color-ink-2: var(--sv-ink-2);
+  --color-ink-3: var(--sv-ink-3);
+  --color-line-strong: var(--sv-line-strong);
+  --color-line: var(--sv-line);
+  --color-wash: var(--sv-surface-2);
   /* Edge of a picked card or option. */
   --color-plum-pick: color-mix(in srgb, var(--color-plum) 60%, transparent);
   /* The far end of a capture slot's breathing edge (KeySlot). */

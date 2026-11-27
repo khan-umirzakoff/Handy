@@ -60,12 +60,12 @@ export const useTryEngine = ({ os }: { os: OSType }) => {
   const field = useRef<HTMLTextAreaElement>(null);
   const takeRef = useRef<Mode | null>(null);
   const lockedRef = useRef(false);
-  const holdTimer = useRef<ReturnType<typeof setTimeout>>();
-  const resultTimer = useRef<ReturnType<typeof setTimeout>>();
-  const waitTimer = useRef<ReturnType<typeof setTimeout>>();
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const resultTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const waitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const waitingSince = useRef<number | null>(null);
   /** A take's end, deferred until the wait message has had WAIT_SHOWN_MS. */
-  const settleTimer = useRef<ReturnType<typeof setTimeout>>();
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pendingSettle = useRef<(() => void) | null>(null);
 
   const setWay = (way: Mode | null) => {

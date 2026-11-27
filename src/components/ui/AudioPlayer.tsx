@@ -74,7 +74,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   // Own a resolved source immediately, before its state/effect can commit.
   const pendingSrcRef = useRef<string | null>(null);
   const src = loadedSrc;
-  const animationRef = useRef<number>();
+  const animationRef = useRef<number | undefined>(undefined);
   const dragTimeRef = useRef<number>(0);
 
   // Use refs to avoid stale closures in animation loop

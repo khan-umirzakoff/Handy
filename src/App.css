@@ -2,6 +2,21 @@
    output and made the first dev CSS compile take ~16s. */
 @import "tailwindcss" source(".");
 @import "./styles/theme.css";
+@import "./styles/shivir.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark follows the OS unless the `theme` setting forces a side (data-theme on :root). */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
 
 /* Register the shared color tokens (src/styles/theme.css) as Tailwind
    utilities */
@@ -25,6 +40,64 @@
   --color-ink-3: var(--color-ink-3);
   --color-line: var(--color-line);
   --color-line-strong: var(--color-line-strong);
+  --font-heading: var(--sv-font-display);
+  --font-sans: var(--sv-font);
+  /* Shivir surfaces and states as utilities: bg-canvas, bg-surface-2, text-accent-ink, bg-success-soft… */
+  --color-canvas: var(--sv-canvas);
+  --color-surface: var(--sv-surface);
+  --color-surface-2: var(--sv-surface-2);
+  --color-surface-3: var(--sv-surface-3);
+  --color-accent-fill: var(--sv-accent-fill);
+  --color-accent-ink: var(--sv-accent);
+  --color-accent-soft: var(--sv-accent-soft);
+  --color-accent-line: var(--sv-accent-line);
+  --color-success: var(--sv-success);
+  --color-success-soft: var(--sv-success-soft);
+  --color-warning-soft: var(--sv-warning-soft);
+  --color-danger: var(--sv-danger);
+  --color-danger-soft: var(--sv-danger-soft);
+  --radius-card: var(--sv-radius-card);
+  --radius-panel: var(--sv-radius-panel);
+  --shadow-card: var(--sv-shadow-card);
+  --shadow-pop: var(--sv-shadow-pop);
+  --ease-soft: var(--sv-ease);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* Noto Sans CJK subset (see src/lib/utils/cjkFont.ts): Windows' CJK fonts
@@ -269,4 +342,16 @@
   fill: var(--color-wordmark-stroke);
   stroke: var(--color-wordmark-stroke);
   stroke-width: 1;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
 }

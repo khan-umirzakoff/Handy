@@ -1,0 +1,110 @@
+/* Shivir "Tinch" (calm) tokens: the one source for the Hub's look.
+ *
+ * Why these colours: in controlled studies cool blue and green interfaces were rated the most calming
+ * and trustworthy, light themes were preferred, and warm red/orange schemes read as urgent or alarming
+ * (Singh & Trehan, The Design Journal 29(5), 2026; Golubović et al., GRID 2026; He et al., IJHCI 42(11),
+ * 2025). Red before a task lowers performance (Elliot, Front. Psychol. 2015). People prefer 2–3 colour
+ * schemes, and extra colour costs attention (Peters, IJHCI 2022). So: warm-neutral paper, white cards,
+ * ONE calm blue-teal accent, and status colours used only for status, softened (coral, not alarm red).
+ *
+ * Every colour is a light-dark() pair; `color-scheme` on :root (App.css: OS, or the `theme` setting via
+ * data-theme) picks the side. Text pairs are checked at ≥4.5:1 on the surface they sit on.
+ */
+:root {
+  /* Surfaces */
+  --sv-canvas: light-dark(#f4f4f1, #131415); /* the window, behind everything */
+  --sv-surface: light-dark(#ffffff, #1c1d1f); /* cards, the content panel */
+  --sv-surface-2: light-dark(
+    #f7f7f4,
+    #222426
+  ); /* hover, quiet fills inside a card */
+  --sv-surface-3: light-dark(
+    #efefeb,
+    #2a2c2f
+  ); /* pressed, tracks, secondary buttons */
+
+  /* Ink (6.4 / 4.7:1 on white; 7.4 / 5.3:1 on the dark surface) */
+  --sv-ink: light-dark(#1c1d1f, #ececea);
+  --sv-ink-2: light-dark(#5c5f66, #a9acb0);
+  --sv-ink-3: light-dark(#686c73, #8c9096);
+  --sv-line: light-dark(rgb(28 29 31 / 0.08), rgb(255 255 255 / 0.08));
+  --sv-line-strong: light-dark(rgb(28 29 31 / 0.16), rgb(255 255 255 / 0.16));
+
+  /* The one accent: calm blue-teal. Fill is the same in both themes (white text 5.4:1). */
+  --sv-accent-fill: #2a7385;
+  --sv-accent: light-dark(#276e80, #8fd0dd); /* accent text and icons */
+  --sv-accent-soft: light-dark(
+    #e6f1f3,
+    rgb(124 199 214 / 0.14)
+  ); /* selection, highlights */
+  --sv-accent-line: light-dark(rgb(42 115 133 / 0.28), rgb(143 208 221 / 0.3));
+
+  /* Status: only for status. Soft tints carry it; the ink is for the words. */
+  --sv-success: light-dark(#347b5a, #7cc9a0);
+  --sv-success-soft: light-dark(#e9f4ee, rgb(124 201 160 / 0.13));
+  --sv-warning: light-dark(#93600f, #e6b566);
+  --sv-warning-soft: light-dark(#fbf2e1, rgb(230 181 102 / 0.13));
+  --sv-danger: light-dark(#ae433d, #f0928b);
+  --sv-danger-soft: light-dark(#fbecea, rgb(240 146 139 / 0.13));
+
+  /* Depth: hairline + a soft lift, never a hard border. */
+  --sv-shadow-color: light-dark(rgb(28 29 31 / 0.06), rgb(0 0 0 / 0.35));
+  --sv-shadow-card:
+    0 0 0 1px var(--sv-line), 0 1px 2px var(--sv-shadow-color),
+    0 12px 32px -16px var(--sv-shadow-color);
+  --sv-shadow-pop:
+    0 0 0 1px var(--sv-line), 0 4px 12px var(--sv-shadow-color),
+    0 24px 48px -20px var(--sv-shadow-color);
+
+  /* Shape: big, soft corners. Controls 12–14, cards 20–24, chips and primary buttons fully round. */
+  --radius: 14px;
+  --sv-radius-card: 22px;
+  --sv-radius-panel: 24px;
+
+  /* Type: the platform's own face (SF Pro on macOS, Segoe UI Variable on Windows). */
+  --sv-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable",
+    "Segoe UI", system-ui, sans-serif;
+  --sv-font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  /* Motion: one soft curve for the whole app (transitions.dev "smooth out"). */
+  --sv-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sv-fast: 150ms;
+  --sv-base: 250ms;
+  --sv-slow: 400ms;
+
+  /* shadcn/ui semantic tokens, mapped onto the palette above. */
+  --background: var(--sv-surface);
+  --foreground: var(--sv-ink);
+  --card: var(--sv-surface);
+  --card-foreground: var(--sv-ink);
+  --popover: var(--sv-surface);
+  --popover-foreground: var(--sv-ink);
+  --primary: var(--sv-accent-fill);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sv-surface-3);
+  --secondary-foreground: var(--sv-ink);
+  --muted: var(--sv-surface-2);
+  --muted-foreground: var(--sv-ink-2);
+  --accent: var(--sv-surface-2);
+  --accent-foreground: var(--sv-ink);
+  --destructive: var(--sv-danger);
+  --border: var(--sv-line);
+  --input: var(--sv-line-strong);
+  --ring: var(--sv-accent-line);
+  --sidebar: var(--sv-canvas);
+  --sidebar-foreground: var(--sv-ink);
+  --sidebar-primary: var(--sv-accent-fill);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--sv-surface);
+  --sidebar-accent-foreground: var(--sv-ink);
+  --sidebar-border: var(--sv-line);
+  --sidebar-ring: var(--sv-accent-line);
+  --chart-1: var(--sv-accent-fill);
+  --chart-2: light-dark(#7fb8c4, #4f97a6);
+  --chart-3: light-dark(#b9d8de, #2f6774);
+  --chart-4: var(--sv-success);
+  --chart-5: var(--sv-ink-3);
+}

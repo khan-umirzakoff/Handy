@@ -93,7 +93,7 @@ const edgeOf = (v: string | undefined): Edge =>
 function useDebouncedHover(raw: boolean) {
   const [value, setValue] = useState(raw);
   const lockedUntil = useRef(0);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const apply = () => {
       setValue(raw);
@@ -114,7 +114,7 @@ const Bar: React.FC = () => {
   const [enabled, setEnabled] = useState(true);
   const [native, setNativeState] = useState<BarState>("resting");
   const nativeRef = useRef<BarState>("resting");
-  const clickStartTimer = useRef<number>();
+  const clickStartTimer = useRef<number | undefined>(undefined);
   const setNative = (next: BarState) => {
     nativeRef.current = next;
     setNativeState(next);
@@ -141,7 +141,7 @@ const Bar: React.FC = () => {
   const [tip, setTip] = useState<{ kind: TipKind; anchor: HTMLElement } | null>(
     null,
   );
-  const tipTimer = useRef<number>();
+  const tipTimer = useRef<number | undefined>(undefined);
 
   const [toast, setToast] = useState<Toast | null>(null);
   const [stage, setStageState] = useState<ToastStage>("none");
