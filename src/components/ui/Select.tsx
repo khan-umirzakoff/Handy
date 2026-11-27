@@ -39,27 +39,24 @@ type NonCreatableProps = {
 
 export type SelectProps = BaseProps & (CreatableProps | NonCreatableProps);
 
-const baseBackground = "var(--color-wash)";
-const hoverBackground =
-  "color-mix(in srgb, var(--color-logo-primary) 10%, transparent)";
-const focusBackground =
-  "color-mix(in srgb, var(--color-logo-primary) 20%, transparent)";
-const neutralBorder = "var(--color-line-strong)";
+const baseBackground = "var(--sv-surface-2)";
+const hoverBackground = "var(--sv-surface-3)";
+const focusBackground = "var(--sv-surface)";
 
+// A typed-in combobox: a text field (radius 12), like Input; the focus edge is the accent ink.
 const selectStyles: StylesConfig<SelectOption, false> = {
   control: (base, state) => ({
     ...base,
-    minHeight: 40,
-    borderRadius: 6,
-    borderColor: state.isFocused ? "var(--color-logo-primary)" : neutralBorder,
-    boxShadow: state.isFocused ? "0 0 0 1px var(--color-logo-primary)" : "none",
+    minHeight: 36,
+    borderRadius: 12,
+    borderColor: state.isFocused ? "var(--sv-accent)" : "transparent",
+    boxShadow: "none",
     backgroundColor: state.isFocused ? focusBackground : baseBackground,
-    fontSize: "0.875rem",
+    fontSize: "14px",
     color: "var(--color-text)",
-    transition: "all 150ms ease",
+    transition: "background-color 150ms ease, border-color 150ms ease",
     ":hover": {
-      borderColor: "var(--color-logo-primary)",
-      backgroundColor: hoverBackground,
+      backgroundColor: state.isFocused ? focusBackground : hoverBackground,
     },
   }),
   valueContainer: (base) => ({
@@ -77,16 +74,16 @@ const selectStyles: StylesConfig<SelectOption, false> = {
   }),
   dropdownIndicator: (base, state) => ({
     ...base,
-    color: state.isFocused ? "var(--color-logo-primary)" : "var(--color-ink-3)",
+    color: state.isFocused ? "var(--sv-accent)" : "var(--color-ink-3)",
     ":hover": {
-      color: "var(--color-logo-primary)",
+      color: "var(--sv-accent)",
     },
   }),
   clearIndicator: (base) => ({
     ...base,
     color: "var(--color-ink-3)",
     ":hover": {
-      color: "var(--color-logo-primary)",
+      color: "var(--sv-accent)",
     },
   }),
   menu: (provided) => ({

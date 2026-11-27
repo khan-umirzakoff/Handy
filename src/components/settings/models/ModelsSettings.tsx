@@ -28,7 +28,7 @@ const Rescan: React.FC = () => {
         onClick={() => useModelStore.getState().rescanLocalModels()}
         disabled={rescanning}
         aria-label={t("settings.models.rescan.tooltip")}
-        className="ms-[6px] grid size-[22px] cursor-pointer place-items-center rounded-full text-ink-3 hover:bg-wash hover:text-text disabled:cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        className="ms-[6px] grid size-[22px] cursor-pointer place-items-center rounded-full text-ink-3 hover:bg-wash hover:text-text disabled:cursor-default focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
       >
         <RefreshCw
           className={`size-[12px] ${rescanning ? "animate-spin" : ""}`}
@@ -58,7 +58,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     return (
       <div className="w-full">
         <div className="flex items-center justify-center py-16">
-          <div className="w-8 h-8 border-2 border-logo-primary border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-accent-ink border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -69,7 +69,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
     <button
       type="button"
       onClick={() => setMore((m) => !m)}
-      className="ms-[40px] mt-[2px] flex h-[28px] cursor-pointer items-center gap-[8px] rounded-[7px] px-[2px] text-small font-medium text-ink-2 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="ms-[40px] mt-[2px] flex h-[28px] cursor-pointer items-center gap-[8px] rounded-md px-[2px] text-small font-medium text-ink-2 hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
     >
       {more
         ? t("settings.models.showFewer")
@@ -145,7 +145,7 @@ export const ModelsSettings: React.FC<ModelsSettingsProps> = ({
           <button
             type="button"
             onClick={onChangeLanguages}
-            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            className="shrink-0 cursor-pointer text-sm text-text underline decoration-line-strong underline-offset-[3px] hover:decoration-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
           >
             {t("settings.models.changeLanguages")}
           </button>

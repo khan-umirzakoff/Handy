@@ -27,7 +27,7 @@ const TranscriptionStatus: React.FC<TranscriptionStatusProps> = ({
     <button
       type="button"
       onClick={onShowHistory}
-      className="cursor-pointer tabular-nums text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      className="cursor-pointer tabular-nums text-ink-3 transition-colors hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink"
     >
       {text}
     </button>

@@ -31,7 +31,7 @@ export const Legend: React.FC<{ tier: "accelerated" | "cpu" }> = ({ tier }) => {
         aria-label={t("settings.models.legend.open")}
         title={t("settings.models.legend.open")}
         onClick={() => setOpen((o) => !o)}
-        className={`grid size-[22px] cursor-pointer place-items-center rounded-full transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${open ? "bg-line text-text" : "text-ink-3 hover:bg-wash hover:text-text"}`}
+        className={`grid size-[22px] cursor-pointer place-items-center rounded-full transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-accent-ink ${open ? "bg-line text-text" : "text-ink-3 hover:bg-wash hover:text-text"}`}
       >
         <CircleHelp className="size-[15px]" aria-hidden="true" />
       </button>

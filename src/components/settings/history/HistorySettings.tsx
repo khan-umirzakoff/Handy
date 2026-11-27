@@ -544,7 +544,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       <div className="flex min-w-0 flex-col items-start gap-1.5">
         <p
           ref={textRef}
-          className={`w-full text-[14.5px] leading-[23px] ${
+          className={`w-full text-[15px] leading-[23px] ${
             retrying
               ? "text-ink-2"
               : hasTranscription

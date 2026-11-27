@@ -570,7 +570,7 @@ export const Demo: React.FC<DemoProps> = ({
           </span>
           {/* The resting keys hold the cell's width while new ones go in,
               so nothing beside them moves. */}
-          <span className="grid rounded-[9px] ring-offset-[6px] ring-offset-background group-focus-visible/keycaps:ring-2 group-focus-visible/keycaps:ring-logo-primary">
+          <span className="grid rounded-md ring-offset-[6px] ring-offset-background group-focus-visible/keycaps:ring-2 group-focus-visible/keycaps:ring-accent-ink">
             <Keycaps
               binding={shortcut}
               osType={os}

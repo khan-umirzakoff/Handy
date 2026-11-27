@@ -18,7 +18,7 @@ export const Input: React.FC<InputProps> = ({
     : "hover:bg-surface-3 focus:outline-none focus:bg-surface focus:border-accent-line focus:ring-3 focus:ring-accent-soft";
 
   const variantClasses = {
-    default: "h-10 px-3.5",
+    default: "h-9 px-3.5",
     compact: "h-8 px-3",
   } as const;
 

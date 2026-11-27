@@ -40,6 +40,25 @@
   --color-ink-3: var(--color-ink-3);
   --color-line: var(--color-line);
   --color-line-strong: var(--color-line-strong);
+  /* Shape and type scales in px (the root is 15px, so Tailwind's rem steps would land on 11.25 or
+     13.125). Radius tiers: panel 24 · card 20 · popover 16 · control 12 · menu item 10 · key 8 · chip 6. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 15px;
+  --text-base--line-height: 22px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 26px;
   --font-heading: var(--sv-font-display);
   --font-sans: var(--sv-font);
   /* Shivir surfaces and states as utilities: bg-canvas, bg-surface-2, text-accent-ink, bg-success-soft… */

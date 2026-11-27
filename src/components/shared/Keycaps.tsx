@@ -23,9 +23,9 @@ interface KeycapsProps {
 }
 
 const SIZES = {
-  sm: "h-[30px] min-w-[30px] px-[9px] rounded-[7px] text-small",
-  screen: "h-[24px] min-w-[24px] px-[7px] rounded-[6px] text-[11px]",
-  line: "h-[25px] min-w-[25px] px-[7px] rounded-[6px] text-[13px]",
+  sm: "h-[30px] min-w-[30px] px-[9px] rounded-md text-small",
+  screen: "h-[24px] min-w-[24px] px-[7px] rounded-sm text-[11px]",
+  line: "h-[25px] min-w-[25px] px-[7px] rounded-sm text-[13px]",
 };
 
 /** A shortcut binding drawn as physical keycaps. */
@@ -69,8 +69,8 @@ export const Keycaps: React.FC<KeycapsProps> = ({
 };
 
 const SLOT_SIZES = {
-  sm: "h-[30px] min-w-[88px] px-[9px] rounded-[7px] text-small",
-  line: "h-[25px] min-w-[64px] px-[8px] rounded-[6px] text-[13px]",
+  sm: "h-[30px] min-w-[88px] px-[9px] rounded-md text-small",
+  line: "h-[25px] min-w-[64px] px-[8px] rounded-sm text-[13px]",
 };
 
 /** Placeholder key shown while a shortcut is being captured. */

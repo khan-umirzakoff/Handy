@@ -56,7 +56,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   : "hover:bg-wash cursor-pointer"
               } ${
                 currentModelId === model.id
-                  ? "bg-logo-primary/10 text-logo-primary"
+                  ? "bg-logo-primary/10 text-accent-ink"
                   : ""
               }`}
             >
@@ -70,7 +70,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                       </span>
                     )}
                     {model.supports_streaming && (
-                      <span className="ms-1.5 text-[10px] font-medium text-logo-primary uppercase">
+                      <span className="ms-1.5 text-[10px] font-medium text-accent-ink uppercase">
                         {t("modelSelector.streaming")}
                       </span>
                     )}
@@ -80,7 +80,7 @@ const ModelDropdown: React.FC<ModelDropdownProps> = ({
                   </div>
                 </div>
                 {currentModelId === model.id && (
-                  <div className="text-xs text-logo-primary">
+                  <div className="text-xs text-accent-ink">
                     {t("modelSelector.active")}
                   </div>
                 )}

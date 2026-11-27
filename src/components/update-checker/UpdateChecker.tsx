@@ -250,7 +250,7 @@ const UpdateChecker: React.FC<UpdateCheckerProps> = ({ className = "" }) => {
             disabled={isUpdateDisabled}
             className={`transition-colors disabled:opacity-50 tabular-nums ${
               updateAvailable
-                ? "text-logo-primary hover:text-logo-primary font-medium"
+                ? "text-accent-ink hover:text-accent-ink font-medium"
                 : "text-ink-2 hover:text-text"
             }`}
           >

@@ -90,7 +90,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
       <button
         type="button"
         ref={triggerRef}
-        className={`h-9 px-3.5 text-[14px] font-medium bg-surface-2 border border-transparent rounded-xl min-w-[200px] w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-[background-color,border-color] duration-150 ${
+        className={`h-9 px-4 text-[14px] font-medium bg-surface-2 border border-transparent rounded-full min-w-[200px] w-full text-start grid grid-cols-[1fr_auto] gap-2 items-center transition-[background-color,border-color] duration-150 ${
           disabled
             ? "opacity-50 cursor-not-allowed"
             : `${hover} cursor-pointer hover:bg-surface-3`
