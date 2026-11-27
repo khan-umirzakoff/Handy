@@ -12,7 +12,7 @@ const Pill: React.FC<{
   anim?: string;
 }> = ({ vertical = false, live = false, anim = "" }) => (
   <span
-    className={`flex items-center justify-center gap-[2px] rounded-full bg-[#16181a] shadow-[0_2px_6px_rgb(0_0_0/0.25)] ${
+    className={`flex items-center justify-center gap-[2px] rounded-full bg-[#16181a] shadow-[0_0_0_1px_rgb(255_255_255/0.14),0_2px_6px_rgb(0_0_0/0.25)] ${
       vertical
         ? "h-[34px] w-[10px] flex-col"
         : live
@@ -26,10 +26,10 @@ const Pill: React.FC<{
       {BARS.slice(0, live ? 5 : 3).map((h, i) => (
         <span
           key={i}
-          className="sdt-bar block rounded-full bg-[#8fd0dd]"
+          className={`${vertical ? "sdt-hbar" : "sdt-bar"} block rounded-full bg-[#8fd0dd]`}
           style={
             vertical
-              ? { width: 5 * h, height: 1.5 }
+              ? { width: 5 * h, height: 1.5, animationDelay: `${i * 90}ms` }
               : { width: 2, height: 8 * h, animationDelay: `${i * 90}ms` }
           }
         />
@@ -70,18 +70,22 @@ const TIMELINE: Record<
   },
 };
 
-const Track: React.FC<{ spans: [number, number][]; tone: string }> = ({
-  spans,
-  tone,
-}) => (
-  <span className="relative block h-[4px] w-full rounded-full bg-[color-mix(in_srgb,var(--sv-ink)_8%,transparent)]">
-    {spans.map(([a, b], i) => (
-      <span
-        key={i}
-        className={`absolute inset-y-0 rounded-full ${tone}`}
-        style={{ insetInlineStart: `${a}%`, width: `${b - a}%` }}
-      />
-    ))}
+const Track: React.FC<{
+  spans: [number, number][];
+  tone: string;
+  glyph: React.ReactNode;
+}> = ({ spans, tone, glyph }) => (
+  <span className="flex w-full items-center gap-[6px]">
+    <span className="flex w-[12px] shrink-0 justify-center">{glyph}</span>
+    <span className="relative block h-[4px] w-full rounded-full bg-[color-mix(in_srgb,var(--sv-ink)_8%,transparent)]">
+      {spans.map(([a, b], i) => (
+        <span
+          key={i}
+          className={`absolute inset-y-0 rounded-full ${tone}`}
+          style={{ insetInlineStart: `${a}%`, width: `${b - a}%` }}
+        />
+      ))}
+    </span>
   </span>
 );
 
@@ -108,8 +112,20 @@ export const ShortcutModeArt: React.FC<{
         <Pill live anim={`sdt-anim sdt-listen-${m}`} />
       </span>
       <span className="flex w-full flex-col gap-[5px]">
-        <Track spans={tl.keys} tone="bg-text" />
-        <Track spans={tl.listen} tone="bg-accent-fill" />
+        <Track
+          spans={tl.keys}
+          tone="bg-text"
+          glyph={
+            <span className="block h-[8px] w-[10px] rounded-[2px] border border-text" />
+          }
+        />
+        <Track
+          spans={tl.listen}
+          tone="bg-accent-ink"
+          glyph={
+            <span className="block h-[5px] w-[12px] rounded-full bg-[#16181a] shadow-[0_0_0_1px_rgb(255_255_255/0.14)]" />
+          }
+        />
       </span>
     </span>
   );
@@ -123,17 +139,23 @@ export const OverlayArt: React.FC<{
   const vertical = position !== "bottom";
   const place =
     position === "left"
-      ? "start-[6px] top-1/2 -translate-y-1/2"
+      ? "left-[6px] top-1/2 -translate-y-1/2"
       : position === "right"
-        ? "end-[6px] top-1/2 -translate-y-1/2"
-        : "bottom-[6px] start-1/2 -translate-x-1/2 rtl:translate-x-1/2";
+        ? "right-[6px] top-1/2 -translate-y-1/2"
+        : "bottom-[6px] left-1/2 -translate-x-1/2";
   return (
     <span className="absolute inset-[10px] rounded-[6px] bg-[color-mix(in_srgb,var(--sv-ink)_7%,var(--sv-surface))]">
       <span className="absolute inset-x-[18%] top-[16%] bottom-[30%] rounded-[4px] bg-surface shadow-[0_0_0_1px_var(--sv-line)]">
         <span className="absolute start-[10%] top-[22%] block h-[2px] w-[55%] rounded-full bg-[color-mix(in_srgb,var(--sv-ink)_18%,transparent)]" />
         <span className="absolute start-[10%] top-[42%] block h-[2px] w-[40%] rounded-full bg-[color-mix(in_srgb,var(--sv-ink)_12%,transparent)]" />
       </span>
-      {style !== "none" && (
+      {style === "none" ? (
+        <span
+          className={`absolute ${place} block rounded-full border border-dashed border-[color-mix(in_srgb,var(--sv-ink)_30%,transparent)] ${
+            vertical ? "h-[34px] w-[10px]" : "h-[12px] w-[30px]"
+          }`}
+        />
+      ) : (
         <span className={`absolute ${place}`}>
           <Pill
             vertical={vertical}

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingContainer } from "../ui/SettingContainer";
 import { ChoiceCards } from "../ui/ChoiceCards";
@@ -18,7 +18,9 @@ const POSITIONS: OverlayPosition[] = ["bottom", "left", "right"];
 export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
-    const { getSetting, updateSetting, isUpdating } = useSettings();
+    const { getSetting, updateSetting } = useSettings();
+    const styleId = useId();
+    const positionId = useId();
 
     const selectedStyle = (getSetting("overlay_style") ||
       "live") as OverlayStyle;
@@ -36,11 +38,11 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
           descriptionMode={descriptionMode}
           grouped={grouped}
           layout="stacked"
+          titleId={styleId}
         >
           <ChoiceCards
-            label={t("settings.advanced.overlay.style.title")}
+            labelledBy={styleId}
             value={selectedStyle}
-            disabled={isUpdating("overlay_style")}
             onChange={(value) => updateSetting("overlay_style", value)}
             choices={STYLES.map((style) => ({
               value: style,
@@ -58,11 +60,11 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
             descriptionMode={descriptionMode}
             grouped={grouped}
             layout="stacked"
+            titleId={positionId}
           >
             <ChoiceCards
-              label={t("settings.advanced.overlay.position.title")}
+              labelledBy={positionId}
               value={selectedPosition}
-              disabled={isUpdating("overlay_position")}
               onChange={(value) => updateSetting("overlay_position", value)}
               choices={POSITIONS.map((position) => ({
                 value: position,

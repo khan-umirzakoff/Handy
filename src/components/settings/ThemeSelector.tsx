@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingContainer } from "../ui/SettingContainer";
 import { ChoiceCards } from "../ui/ChoiceCards";
@@ -18,6 +18,7 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
     const { t } = useTranslation();
     const { settings, updateSetting } = useSettings();
     const currentTheme: Theme = settings?.theme ?? "system";
+    const titleId = useId();
 
     const handleThemeChange = (theme: Theme) => {
       applyTheme(theme);
@@ -31,9 +32,10 @@ export const ThemeSelector: React.FC<ThemeSelectorProps> = React.memo(
         descriptionMode={descriptionMode}
         grouped={grouped}
         layout="stacked"
+        titleId={titleId}
       >
         <ChoiceCards
-          label={t("theme.title")}
+          labelledBy={titleId}
           value={currentTheme}
           onChange={handleThemeChange}
           choices={THEME_OPTIONS.map((theme) => ({

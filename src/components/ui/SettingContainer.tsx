@@ -12,6 +12,8 @@ interface SettingContainerProps {
   tooltipPosition?: "top" | "bottom";
   /** Horizontal only: the control takes the row's free width, for content that fits itself to it. */
   grow?: boolean;
+  /** Id for the title, so a control can point aria-labelledby at it instead of repeating it. */
+  titleId?: string;
 }
 
 export const SettingContainer: React.FC<SettingContainerProps> = ({
@@ -24,6 +26,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   disabled = false,
   tooltipPosition = "top",
   grow = false,
+  titleId,
 }) => {
   // The explanation waits until the row is pointed at or focused: the label carries the row.
   const info = (
@@ -45,6 +48,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={containerClasses}>
           <div className="flex items-center gap-2 mb-2">
             <h3
+              id={titleId}
               className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
             >
               {title}
@@ -60,6 +64,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       <div className={containerClasses}>
         <div className="mb-2">
           <h3
+            id={titleId}
             className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
           >
             {title}
@@ -92,6 +97,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
+              id={titleId}
               className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
             >
               {title}
@@ -108,6 +114,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     <div className={horizontalContainerClasses}>
       <div className={titleClasses}>
         <h3
+          id={titleId}
           className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
         >
           {title}

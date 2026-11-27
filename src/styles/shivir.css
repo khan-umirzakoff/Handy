@@ -196,40 +196,51 @@
     0 1px 3px rgb(0 0 0 / 0.2);
 }
 
-/* Picture choices (ChoiceCards). A drawing rests paused on the frame that says its meaning
-   (negative delay) and acts the whole thing out only while its card is hovered or focused. */
-.sdt-card:hover .sdt-anim,
-.sdt-card:focus-visible .sdt-anim {
-  animation-play-state: running;
-}
-.sdt-card:hover .sdt-bar,
-.sdt-card:focus-visible .sdt-bar {
-  animation: sdt-wobble 0.45s ease-in-out infinite alternate;
-}
-.sdt-key-ptt {
-  animation: sdt-key-ptt 3.2s -1.3s infinite paused;
-}
-.sdt-listen-ptt {
-  animation: sdt-listen-ptt 3.2s -1.3s infinite paused;
-}
-.sdt-key-tog {
-  animation: sdt-key-tog 3.2s -1.4s infinite paused;
-}
-.sdt-listen-tog {
-  animation: sdt-listen-tog 3.2s -1.4s infinite paused;
-}
+/* Picture choices (ChoiceCards). Each drawing's still frame is plain CSS and says the option's
+   meaning; only while its card is hovered or focused (and motion is allowed) does it act the option
+   out, starting from that frame, and it snaps back when the pointer leaves. */
+.sdt-key-ptt,
 .sdt-key-auto {
-  animation: sdt-key-auto 6.4s -1.3s infinite paused;
+  transform: translateY(2px);
+  box-shadow: none;
 }
-.sdt-listen-auto {
-  animation: sdt-listen-auto 6.4s -1.3s infinite paused;
-}
-.sdt-listen-loop {
-  animation: sdt-pulse 1.6s infinite paused;
+@media (prefers-reduced-motion: no-preference) {
+  .sdt-card:is(:hover, :focus-visible) .sdt-bar {
+    animation: sdt-wobble 0.45s ease-in-out infinite alternate;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-hbar {
+    animation: sdt-hwobble 0.45s ease-in-out infinite alternate;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-key-ptt {
+    animation: sdt-key-ptt 3.2s -1.3s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-listen-ptt {
+    animation: sdt-listen-ptt 3.2s -1.3s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-key-tog {
+    animation: sdt-key-tog 3.2s -1.4s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-listen-tog {
+    animation: sdt-listen-tog 3.2s -1.4s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-key-auto {
+    animation: sdt-key-auto 6.4s -1.3s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-listen-auto {
+    animation: sdt-listen-auto 6.4s -1.3s infinite;
+  }
+  .sdt-card:is(:hover, :focus-visible) .sdt-listen-loop {
+    animation: sdt-pulse 1.6s infinite;
+  }
 }
 @keyframes sdt-wobble {
   to {
     transform: scaleY(0.45);
+  }
+}
+@keyframes sdt-hwobble {
+  to {
+    transform: scaleX(0.45);
   }
 }
 @keyframes sdt-key-ptt {
@@ -238,6 +249,7 @@
   70%,
   100% {
     transform: translateY(0);
+    box-shadow: 0 2px 0 0 color-mix(in srgb, var(--sv-ink) 30%, transparent);
   }
   15%,
   66% {
@@ -296,6 +308,7 @@
   86%,
   100% {
     transform: translateY(0);
+    box-shadow: 0 2px 0 0 color-mix(in srgb, var(--sv-ink) 30%, transparent);
   }
   7.5%,
   33% {
@@ -329,12 +342,5 @@
 @keyframes sdt-pulse {
   50% {
     transform: scale(1.08);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .sdt-anim,
-  .sdt-card:hover .sdt-bar,
-  .sdt-card:focus-visible .sdt-bar {
-    animation-play-state: paused !important;
   }
 }
