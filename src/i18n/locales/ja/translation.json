@@ -19,7 +19,9 @@
     "postProcessing": "後処理",
     "history": "履歴",
     "debug": "デバッグ",
-    "about": "概要"
+    "about": "概要",
+    "home": "Home",
+    "label": "Sections"
   },
   "onboarding": {
     "customModelDescription": "公式サポート対象外",
@@ -389,7 +391,8 @@
           "push_to_talk": "ショートカットを押している間だけ録音します",
           "toggle": "ショートカットをタップすると録音を開始し、もう一度タップすると停止します"
         }
-      }
+      },
+      "shortcutsTitle": "Shortcuts"
     },
     "models": {
       "title": "モデル",
@@ -997,5 +1000,31 @@
     "learnMore": "解決方法",
     "recorderBlocked": "現在ショートカットを記録できません。macOS の Secure Input がキーイベントをブロックしています。先に Secure Input の警告を解消してください。",
     "dismiss": "閉じる"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "day": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "steps": {
+      "hold": "Hold",
+      "speak": "Speak",
+      "release": "Let go"
+    },
+    "demoLine": "Your words appear right where the cursor is.",
+    "stats": {
+      "wordsToday": "words today",
+      "dictationsToday": "dictations today",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "listen": "Listen",
+    "hideAudio": "Hide recording",
+    "copied": "Copied"
   }
 }

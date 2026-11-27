@@ -19,7 +19,9 @@
     "postProcessing": "עיבוד משלים",
     "history": "היסטוריה",
     "debug": "ניפוי שגיאות",
-    "about": "אודות"
+    "about": "אודות",
+    "home": "Home",
+    "label": "Sections"
   },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",
@@ -389,7 +391,8 @@
           "push_to_talk": "מקליט כל עוד קיצור הדרך לחוץ",
           "toggle": "הקישו על קיצור הדרך כדי להתחיל להקליט, והקישו שוב כדי לעצור"
         }
-      }
+      },
+      "shortcutsTitle": "Shortcuts"
     },
     "models": {
       "title": "מודלים",
@@ -997,5 +1000,31 @@
     "learnMore": "איך לתקן את זה",
     "recorderBlocked": "לא ניתן להקליט קיצורים כרגע — Secure Input של macOS חוסם אירועי מקשים. פתור תחילה את אזהרת Secure Input.",
     "dismiss": "התעלם"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "day": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "steps": {
+      "hold": "Hold",
+      "speak": "Speak",
+      "release": "Let go"
+    },
+    "demoLine": "Your words appear right where the cursor is.",
+    "stats": {
+      "wordsToday": "words today",
+      "dictationsToday": "dictations today",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "listen": "Listen",
+    "hideAudio": "Hide recording",
+    "copied": "Copied"
   }
 }

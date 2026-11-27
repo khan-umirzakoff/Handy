@@ -19,7 +19,9 @@
     "postProcessing": "Qayta ishlash",
     "history": "Tarix",
     "debug": "Nosozliklarni tuzatish",
-    "about": "Dastur haqida"
+    "about": "Dastur haqida",
+    "home": "Bosh sahifa",
+    "label": "Boʻlimlar"
   },
   "onboarding": {
     "customModelDescription": "Rasman qoʻllab-quvvatlanmaydi",
@@ -389,7 +391,8 @@
           "push_to_talk": "Tugmani bosib turganingizda yozadi",
           "toggle": "Yozishni boshlash uchun tugmani bosing, toʻxtatish uchun yana bosing"
         }
-      }
+      },
+      "shortcutsTitle": "Tugmalar"
     },
     "models": {
       "title": "Modellar",
@@ -997,5 +1000,31 @@
     "learnMore": "Qanday tuzatish mumkin",
     "recorderBlocked": "Hozir tezkor tugmalarni yozib boʻlmaydi — macOS Secure Input tugma hodisalarini bloklamoqda. Avval Secure Input ogohlantirishini bartaraf qiling.",
     "dismiss": "Yopish"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Xayrli tong",
+      "day": "Xayrli kun",
+      "evening": "Xayrli kech"
+    },
+    "steps": {
+      "hold": "Bosib turing",
+      "speak": "Gapiring",
+      "release": "Qoʻyib yuboring"
+    },
+    "demoLine": "Soʻzlaringiz kursor turgan joyga yoziladi.",
+    "stats": {
+      "wordsToday": "soʻz bugun",
+      "dictationsToday": "diktovka bugun",
+      "streak_one": "kun ketma-ket",
+      "streak_other": "kun ketma-ket"
+    },
+    "day": {
+      "today": "Bugun",
+      "yesterday": "Kecha"
+    },
+    "listen": "Tinglash",
+    "hideAudio": "Yozuvni yashirish",
+    "copied": "Nusxa olindi"
   }
 }

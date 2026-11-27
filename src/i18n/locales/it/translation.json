@@ -19,7 +19,9 @@
     "postProcessing": "Post-Elaborazione",
     "history": "Cronologia",
     "debug": "Debug",
-    "about": "Informazioni"
+    "about": "Informazioni",
+    "home": "Home",
+    "label": "Sections"
   },
   "onboarding": {
     "customModelDescription": "Non ufficialmente supportato",
@@ -389,7 +391,8 @@
           "push_to_talk": "Registra finché tieni premuta la scorciatoia",
           "toggle": "Tocca la scorciatoia per avviare la registrazione, tocca di nuovo per fermarla"
         }
-      }
+      },
+      "shortcutsTitle": "Shortcuts"
     },
     "models": {
       "title": "Modelli",
@@ -997,5 +1000,31 @@
     "learnMore": "Come risolvere",
     "recorderBlocked": "Non è possibile registrare scorciatoie in questo momento: Secure Input di macOS sta bloccando gli eventi dei tasti. Risolvi prima l'avviso di Secure Input.",
     "dismiss": "Ignora"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "day": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "steps": {
+      "hold": "Hold",
+      "speak": "Speak",
+      "release": "Let go"
+    },
+    "demoLine": "Your words appear right where the cursor is.",
+    "stats": {
+      "wordsToday": "words today",
+      "dictationsToday": "dictations today",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "listen": "Listen",
+    "hideAudio": "Hide recording",
+    "copied": "Copied"
   }
 }

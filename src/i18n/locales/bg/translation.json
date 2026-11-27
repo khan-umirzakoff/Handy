@@ -19,7 +19,9 @@
     "postProcessing": "Постобработка",
     "history": "История",
     "debug": "Отстраняване",
-    "about": "За приложението"
+    "about": "За приложението",
+    "home": "Home",
+    "label": "Sections"
   },
   "onboarding": {
     "customModelDescription": "Не се поддържа официално",
@@ -389,7 +391,8 @@
           "push_to_talk": "Записва, докато държите комбинацията натисната",
           "toggle": "Натиснете кратко комбинацията, за да започне записът, и отново, за да спре"
         }
-      }
+      },
+      "shortcutsTitle": "Shortcuts"
     },
     "models": {
       "title": "Модели",
@@ -997,5 +1000,31 @@
     "learnMore": "Как да поправите това",
     "recorderBlocked": "В момента не могат да се записват бързи клавиши — Secure Input на macOS блокира клавишните събития. Първо отстранете предупреждението за Secure Input.",
     "dismiss": "Отхвърляне"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "day": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "steps": {
+      "hold": "Hold",
+      "speak": "Speak",
+      "release": "Let go"
+    },
+    "demoLine": "Your words appear right where the cursor is.",
+    "stats": {
+      "wordsToday": "words today",
+      "dictationsToday": "dictations today",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "listen": "Listen",
+    "hideAudio": "Hide recording",
+    "copied": "Copied"
   }
 }

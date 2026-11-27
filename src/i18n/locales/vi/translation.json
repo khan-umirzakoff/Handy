@@ -19,7 +19,9 @@
     "postProcessing": "Xử lý sau",
     "history": "Lịch sử",
     "debug": "Gỡ lỗi",
-    "about": "Giới thiệu"
+    "about": "Giới thiệu",
+    "home": "Home",
+    "label": "Sections"
   },
   "onboarding": {
     "customModelDescription": "Không được hỗ trợ chính thức",
@@ -389,7 +391,8 @@
           "push_to_talk": "Ghi âm trong lúc bạn giữ phím tắt",
           "toggle": "Nhấn phím tắt để bắt đầu ghi âm, nhấn lại để dừng"
         }
-      }
+      },
+      "shortcutsTitle": "Shortcuts"
     },
     "models": {
       "title": "Mô hình",
@@ -997,5 +1000,31 @@
     "learnMore": "Cách khắc phục",
     "recorderBlocked": "Hiện không thể ghi phím tắt — Secure Input của macOS đang chặn các sự kiện phím. Hãy xử lý cảnh báo Secure Input trước.",
     "dismiss": "Bỏ qua"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning",
+      "day": "Good afternoon",
+      "evening": "Good evening"
+    },
+    "steps": {
+      "hold": "Hold",
+      "speak": "Speak",
+      "release": "Let go"
+    },
+    "demoLine": "Your words appear right where the cursor is.",
+    "stats": {
+      "wordsToday": "words today",
+      "dictationsToday": "dictations today",
+      "streak_one": "day in a row",
+      "streak_other": "days in a row"
+    },
+    "day": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "listen": "Listen",
+    "hideAudio": "Hide recording",
+    "copied": "Copied"
   }
 }

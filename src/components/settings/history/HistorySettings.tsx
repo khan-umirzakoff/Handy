@@ -13,6 +13,7 @@ import {
   FileAudio,
   FilePlus,
   FolderOpen,
+  Play,
   RotateCcw,
   Star,
   Trash2,
@@ -31,10 +32,12 @@ import {
   useTranscriptionJobsStore,
   type ActiveJobStatus,
 } from "@/stores/transcriptionJobsStore";
-import { formatDateTime } from "@/utils/dateFormat";
 import { AudioPlayer, AudioPlayerGroup } from "../../ui/AudioPlayer";
-import { Button } from "../../ui/Button";
 import { copyToClipboard } from "./clipboard";
+import { HomeHeader } from "@/components/hub/HomeHeader";
+import { DictationDemo } from "@/components/hub/DictationDemo";
+import { formatDay } from "@/lib/utils/dayLabel";
+import { useSettings } from "@/hooks/useSettings";
 import {
   pickAndTranscribeFiles,
   useFileReadsStore,
@@ -51,10 +54,9 @@ const IconButton: React.FC<{
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 ${
-      active
-        ? "text-logo-primary hover:text-logo-primary"
-        : "text-ink-3 hover:text-logo-primary"
+    aria-label={title}
+    className={`flex size-8 items-center justify-center rounded-full transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 hover:bg-surface-3 ${
+      active ? "text-accent-ink" : "text-ink-3 hover:text-text"
     }`}
     title={title}
   >
@@ -104,7 +106,7 @@ const FileReadRow: React.FC<{ read: FileRead }> = ({ read }) => {
 interface HeaderButtonProps {
   onClick: () => void;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: import("lucide-react").LucideIcon;
 }
 
 const HeaderButton: React.FC<HeaderButtonProps> = ({
@@ -112,21 +114,22 @@ const HeaderButton: React.FC<HeaderButtonProps> = ({
   label,
   icon: Icon,
 }) => (
-  <Button
+  <button
+    type="button"
     onClick={onClick}
-    variant="secondary"
-    size="sm"
-    className="flex items-center gap-2"
     title={label}
+    aria-label={label}
+    className="flex size-10 items-center justify-center rounded-full bg-surface-2 text-ink-2 transition-colors duration-150 hover:bg-surface-3 hover:text-text cursor-pointer"
   >
-    <Icon className="w-4 h-4" />
-    <span>{label}</span>
-  </Button>
+    <Icon width={18} height={18} strokeWidth={1.8} />
+  </button>
 );
 
 export const HistorySettings: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const osType = useOsType();
+  const { settings } = useSettings();
+  const shortcut = settings?.bindings?.transcribe?.current_binding ?? "fn";
   const jobs = useTranscriptionJobsStore((state) => state.jobs);
   const reads = useFileReadsStore((state) => state.reads);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -303,77 +306,114 @@ export const HistorySettings: React.FC = () => {
     }
   };
 
-  let content: React.ReactNode;
+  const actions = (
+    <div className="flex items-center gap-2">
+      <HeaderButton
+        onClick={transcribeFile}
+        label={t("settings.history.transcribeFile")}
+        icon={FilePlus}
+      />
+      <HeaderButton
+        onClick={openRecordingsFolder}
+        label={t("settings.history.openFolder")}
+        icon={FolderOpen}
+      />
+    </div>
+  );
 
   if (loading) {
-    content = (
-      <div className="px-4 py-3 text-center text-ink-2">
-        {t("settings.history.loading")}
+    return (
+      <div className="w-full">
+        <HomeHeader entries={[]} actions={actions} />
       </div>
-    );
-  } else if (entries.length === 0 && reads.length === 0) {
-    content = (
-      <div className="px-4 py-3 text-center text-ink-2">
-        {t("settings.history.empty")}
-      </div>
-    );
-  } else {
-    content = (
-      <>
-        <AudioPlayerGroup>
-          <div className="divide-y divide-line">
-            {reads.map((read) => (
-              <FileReadRow key={`read-${read.id}`} read={read} />
-            ))}
-            {entries.map((entry) => (
-              <HistoryEntryComponent
-                key={entry.id}
-                entry={entry}
-                job={jobs[entry.id]}
-                onToggleSaved={() => toggleSaved(entry.id)}
-                onCopyText={() => copyToClipboard(entry.transcription_text)}
-                getAudioUrl={getAudioUrl}
-                deleteAudio={deleteAudioEntry}
-                retryTranscription={commands.retryHistoryEntryTranscription}
-                cancelTranscription={commands.cancelHistoryEntryTranscription}
-              />
-            ))}
-          </div>
-        </AudioPlayerGroup>
-        {/* Sentinel for infinite scroll */}
-        <div ref={sentinelRef} className="h-1" />
-      </>
     );
   }
 
+  const groups = groupByDay(entries, i18n.language, t);
+
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-6">
-      <div className="space-y-2">
-        <div className="px-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-              {t("settings.history.title")}
-            </h2>
-          </div>
-          <div className="flex items-center gap-2">
-            <HeaderButton
-              onClick={transcribeFile}
-              label={t("settings.history.transcribeFile")}
-              icon={FilePlus}
-            />
-            <HeaderButton
-              onClick={openRecordingsFolder}
-              label={t("settings.history.openFolder")}
-              icon={FolderOpen}
-            />
-          </div>
-        </div>
-        <div className="bg-background border border-line rounded-lg overflow-visible">
-          {content}
-        </div>
-      </div>
+    <div className="flex w-full flex-col gap-8">
+      <HomeHeader entries={entries} actions={actions} />
+      {entries.length === 0 && reads.length === 0 ? (
+        <DictationDemo binding={shortcut} osType={osType} />
+      ) : (
+        <AudioPlayerGroup>
+          {reads.length > 0 && (
+            <div className="overflow-hidden rounded-card bg-surface shadow-card divide-y divide-line">
+              {reads.map((read) => (
+                <FileReadRow key={`read-${read.id}`} read={read} />
+              ))}
+            </div>
+          )}
+          {groups.map((group) => (
+            <section
+              key={group.key}
+              aria-labelledby={`day-${group.key}`}
+              className="flex flex-col gap-3"
+            >
+              <h2
+                id={`day-${group.key}`}
+                className="px-1 text-[13px] font-semibold text-ink-2 first-letter:uppercase"
+              >
+                {group.label}
+              </h2>
+              <ul className="overflow-hidden rounded-card bg-surface shadow-card divide-y divide-line">
+                {group.entries.map((entry) => (
+                  <HistoryEntryComponent
+                    key={entry.id}
+                    entry={entry}
+                    job={jobs[entry.id]}
+                    onToggleSaved={() => toggleSaved(entry.id)}
+                    onCopyText={() => copyToClipboard(entry.transcription_text)}
+                    getAudioUrl={getAudioUrl}
+                    deleteAudio={deleteAudioEntry}
+                    retryTranscription={commands.retryHistoryEntryTranscription}
+                    cancelTranscription={
+                      commands.cancelHistoryEntryTranscription
+                    }
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
+          {/* Sentinel for infinite scroll */}
+          <div ref={sentinelRef} className="h-1" />
+        </AudioPlayerGroup>
+      )}
     </div>
   );
+};
+
+/** Entries split into days, newest first: "Today", "Yesterday", then dates. */
+const groupByDay = (
+  entries: HistoryEntry[],
+  locale: string,
+  t: (key: string) => string,
+) => {
+  const start = (ms: number) => {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  const today = start(Date.now());
+
+  const groups: { key: number; label: string; entries: HistoryEntry[] }[] = [];
+  for (const entry of entries) {
+    const key = start(entry.timestamp * 1000);
+    let group = groups[groups.length - 1];
+    if (!group || group.key !== key) {
+      const label =
+        key === today
+          ? t("home.day.today")
+          : key === today - 86_400_000
+            ? t("home.day.yesterday")
+            : formatDay(new Date(key), locale);
+      group = { key, label, entries: [] };
+      groups.push(group);
+    }
+    group.entries.push(entry);
+  }
+  return groups;
 };
 
 interface HistoryEntryProps {
@@ -402,6 +442,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   // Pressed cancel: a running job stops after its current chunk.
   const [cancelling, setCancelling] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [showAudio, setShowAudio] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
 
@@ -453,7 +494,10 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
     }
   };
 
-  const formattedDate = formatDateTime(String(entry.timestamp), i18n.language);
+  const time = new Intl.DateTimeFormat(i18n.language, {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(entry.timestamp * 1000));
 
   let progressText = t("settings.history.transcribing");
   if (job?.state === "queued") {
@@ -465,81 +509,20 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   }
 
   return (
-    <div className="px-4 py-2 pb-5 flex flex-col gap-3">
-      <div className="flex justify-between items-center gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <p className="text-sm font-medium shrink-0">{formattedDate}</p>
-          {entry.source_name && (
-            <span
-              className="flex items-center gap-1 min-w-0 text-sm text-ink-3"
-              title={entry.source_name}
-            >
-              <FileAudio width={14} height={14} className="shrink-0" />
-              <span className="truncate">{entry.source_name}</span>
-            </span>
-          )}
-        </div>
-        <div className="flex items-center shrink-0">
-          <IconButton
-            onClick={handleCopyText}
-            disabled={!hasTranscription || retrying}
-            title={t("settings.history.copyToClipboard")}
-          >
-            {showCopied ? (
-              <Check width={16} height={16} />
-            ) : (
-              <Copy width={16} height={16} />
-            )}
-          </IconButton>
-          <IconButton
-            onClick={onToggleSaved}
-            active={entry.saved}
-            title={
-              entry.saved
-                ? t("settings.history.unsave")
-                : t("settings.history.save")
-            }
-          >
-            <Star
-              width={16}
-              height={16}
-              fill={entry.saved ? "currentColor" : "none"}
-            />
-          </IconButton>
-          {retrying ? (
-            <IconButton
-              onClick={() => {
-                setCancelling(true);
-                void cancelTranscription(entry.id);
-              }}
-              disabled={cancelling}
-              title={t("settings.history.cancelTranscription")}
-            >
-              <X width={16} height={16} />
-            </IconButton>
-          ) : (
-            <IconButton
-              onClick={() => retryTranscription(entry.id)}
-              title={t("settings.history.retranscribe")}
-            >
-              <RotateCcw width={16} height={16} />
-            </IconButton>
-          )}
-          <IconButton
-            onClick={handleDeleteEntry}
-            title={t("settings.history.delete")}
-          >
-            <Trash2 width={16} height={16} />
-          </IconButton>
-        </div>
-      </div>
+    <li className="group relative grid grid-cols-[56px_minmax(0,1fr)_auto] items-start gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2">
+      <time
+        dateTime={new Date(entry.timestamp * 1000).toISOString()}
+        className="pt-px text-[13px] leading-[22px] text-ink-3 tabular-nums"
+      >
+        {time}
+      </time>
 
-      <div className="flex flex-col items-start gap-1 pb-2">
+      <div className="flex min-w-0 flex-col items-start gap-1.5">
         <p
           ref={textRef}
-          className={`italic text-sm w-full ${
+          className={`w-full text-[14.5px] leading-[23px] ${
             retrying
-              ? ""
+              ? "text-ink-2"
               : hasTranscription
                 ? "text-text select-text cursor-text whitespace-pre-wrap break-words"
                 : "text-ink-3"
@@ -571,16 +554,106 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="text-xs font-medium text-ink-3 hover:text-logo-primary cursor-pointer"
+            className="text-[13px] font-medium text-accent-ink hover:underline cursor-pointer"
           >
             {expanded
               ? t("settings.history.showLess")
               : t("settings.history.showMore")}
           </button>
         )}
+        {entry.source_name && (
+          <span
+            className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-0.5 text-[12px] text-ink-2"
+            title={entry.source_name}
+          >
+            <FileAudio width={13} height={13} className="shrink-0" />
+            <span className="truncate">{entry.source_name}</span>
+          </span>
+        )}
+        {showAudio && (
+          <AudioPlayer
+            onLoadRequest={handleLoadAudio}
+            autoPlay
+            className="mt-1 w-full"
+          />
+        )}
       </div>
 
-      <AudioPlayer onLoadRequest={handleLoadAudio} className="w-full" />
-    </div>
+      <div
+        className={`flex items-center gap-0.5 transition-opacity duration-150 ${
+          showAudio || entry.saved || showCopied
+            ? "opacity-100"
+            : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+        }`}
+      >
+        <IconButton
+          onClick={() => setShowAudio(!showAudio)}
+          active={showAudio}
+          title={showAudio ? t("home.hideAudio") : t("home.listen")}
+        >
+          <Play
+            width={15}
+            height={15}
+            fill={showAudio ? "currentColor" : "none"}
+          />
+        </IconButton>
+        <IconButton
+          onClick={handleCopyText}
+          disabled={!hasTranscription || retrying}
+          active={showCopied}
+          title={
+            showCopied
+              ? t("home.copied")
+              : t("settings.history.copyToClipboard")
+          }
+        >
+          {showCopied ? (
+            <Check width={16} height={16} />
+          ) : (
+            <Copy width={16} height={16} />
+          )}
+        </IconButton>
+        <IconButton
+          onClick={onToggleSaved}
+          active={entry.saved}
+          title={
+            entry.saved
+              ? t("settings.history.unsave")
+              : t("settings.history.save")
+          }
+        >
+          <Star
+            width={16}
+            height={16}
+            fill={entry.saved ? "currentColor" : "none"}
+          />
+        </IconButton>
+        {retrying ? (
+          <IconButton
+            onClick={() => {
+              setCancelling(true);
+              void cancelTranscription(entry.id);
+            }}
+            disabled={cancelling}
+            title={t("settings.history.cancelTranscription")}
+          >
+            <X width={16} height={16} />
+          </IconButton>
+        ) : (
+          <IconButton
+            onClick={() => retryTranscription(entry.id)}
+            title={t("settings.history.retranscribe")}
+          >
+            <RotateCcw width={16} height={16} />
+          </IconButton>
+        )}
+        <IconButton
+          onClick={handleDeleteEntry}
+          title={t("settings.history.delete")}
+        >
+          <Trash2 width={16} height={16} />
+        </IconButton>
+      </div>
+    </li>
   );
 };

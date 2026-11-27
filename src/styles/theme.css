@@ -72,11 +72,11 @@
     ),
     #1f1a1e;
 
-  /* The wordmark. Dark mode outlines it in white to cut down on pinks. */
-  --light-color-wordmark: var(--light-color-logo-primary);
-  --light-color-wordmark-stroke: var(--light-color-logo-stroke);
-  --dark-color-wordmark: var(--dark-color-logo-primary);
-  --dark-color-wordmark-stroke: var(--dark-color-text);
+  /* The wordmark: ink, like the rest of the calm chrome (no outline). */
+  --light-color-wordmark: var(--light-color-text);
+  --light-color-wordmark-stroke: transparent;
+  --dark-color-wordmark: var(--dark-color-text);
+  --dark-color-wordmark-stroke: transparent;
 
   /* Mascot outline and face; dark mode uses the background, not muddy plum. */
   --light-color-mascot-line: var(--light-color-logo-stroke);

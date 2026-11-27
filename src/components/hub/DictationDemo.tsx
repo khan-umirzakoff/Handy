@@ -1,0 +1,97 @@
+import React, { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { motion, useReducedMotion } from "motion/react";
+import { Keycaps } from "@/components/shared/Keycaps";
+import type { OSType } from "@/lib/utils/keyboard";
+
+const STEPS = ["hold", "speak", "release"] as const;
+const BARS = [0.35, 0.7, 1, 0.55, 0.85, 0.4, 0.65];
+const STEP_MS = 1600;
+
+/**
+ * Show, don't tell: the dictation loop acted out on a loop. The key goes down, the pill listens,
+ * the words land. Three one-word captions name the steps; there is no paragraph to read.
+ */
+export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
+  binding,
+  osType,
+}) => {
+  const { t } = useTranslation();
+  const reduce = useReducedMotion();
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (reduce) return;
+    const id = window.setInterval(() => setStep((s) => (s + 1) % 3), STEP_MS);
+    return () => window.clearInterval(id);
+  }, [reduce]);
+
+  const line = t("home.demoLine");
+  const words = line.split(" ");
+
+  return (
+    <section
+      aria-label={line}
+      className="flex w-full flex-col gap-6 rounded-card bg-[linear-gradient(160deg,var(--sv-accent-soft),var(--sv-surface-2)_70%)] p-8"
+    >
+      <div className="flex items-center justify-center gap-8">
+        <Keycaps binding={binding} osType={osType} pressed={step === 0} />
+
+        <div className="flex h-11 w-[132px] items-center justify-center gap-[5px] rounded-full bg-[#141617] px-5 shadow-pop">
+          {BARS.map((h, i) => (
+            <motion.span
+              key={i}
+              className="block w-[4px] rounded-full bg-[#8fd0dd]"
+              style={{ height: 26 }}
+              animate={
+                step === 1 && !reduce
+                  ? { scaleY: [h * 0.5, h, h * 0.6, h * 0.95, h * 0.5] }
+                  : { scaleY: 0.22 }
+              }
+              transition={
+                step === 1 && !reduce
+                  ? { duration: 0.9, repeat: Infinity, delay: i * 0.06 }
+                  : { duration: 0.25 }
+              }
+            />
+          ))}
+        </div>
+
+        <div className="flex h-11 min-w-[220px] items-center rounded-xl bg-surface px-4 text-[14px] shadow-card">
+          <span className="truncate">
+            {words.map((w, i) => (
+              <motion.span
+                key={i}
+                initial={false}
+                animate={{
+                  opacity: step === 2 || reduce ? 1 : 0,
+                  filter: step === 2 || reduce ? "blur(0px)" : "blur(2px)",
+                }}
+                transition={{ duration: 0.3, delay: step === 2 ? i * 0.07 : 0 }}
+              >
+                {w}{" "}
+              </motion.span>
+            ))}
+          </span>
+          <span
+            aria-hidden="true"
+            className="ms-0.5 h-5 w-[2px] animate-pulse rounded-full bg-accent-fill"
+          />
+        </div>
+      </div>
+
+      <ol className="flex items-center justify-center gap-2">
+        {STEPS.map((s, i) => (
+          <li
+            key={s}
+            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300 ${
+              i === step ? "bg-surface text-text shadow-card" : "text-ink-3"
+            }`}
+          >
+            {t(`home.steps.${s}`)}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+};

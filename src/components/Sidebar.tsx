@@ -1,8 +1,15 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Cog, FlaskConical, History, Info, Sparkles, Cpu } from "lucide-react";
+import {
+  Cog,
+  Cpu,
+  FlaskConical,
+  House,
+  Info,
+  SlidersHorizontal,
+  Sparkles,
+} from "lucide-react";
 import HandyTextLogo from "./icons/HandyTextLogo";
-import HandyHand from "./icons/HandyHand";
 import { useSettings } from "../hooks/useSettings";
 import {
   GeneralSettings,
@@ -32,15 +39,10 @@ interface SectionConfig {
 }
 
 export const SECTIONS_CONFIG = {
-  general: {
-    labelKey: "sidebar.general",
-    icon: HandyHand,
-    component: GeneralSettings,
-    enabled: () => true,
-  },
+  // Home: today's numbers and every dictation, newest first.
   history: {
-    labelKey: "sidebar.history",
-    icon: History,
+    labelKey: "sidebar.home",
+    icon: House,
     component: HistorySettings,
     enabled: () => true,
   },
@@ -48,6 +50,12 @@ export const SECTIONS_CONFIG = {
     labelKey: "sidebar.models",
     icon: Cpu,
     component: ModelsSettings,
+    enabled: () => true,
+  },
+  general: {
+    labelKey: "sidebar.general",
+    icon: SlidersHorizontal,
+    component: GeneralSettings,
     enabled: () => true,
   },
   advanced: {
@@ -93,34 +101,42 @@ export const Sidebar: React.FC<SidebarProps> = ({
     .map(([id, config]) => ({ id: id as SidebarSection, ...config }));
 
   return (
-    <div className="flex flex-col w-40 h-full border-e border-line items-center px-2">
-      <HandyTextLogo width={120} className="m-4" />
-      <div className="flex flex-col w-full items-center gap-1 pt-2 border-t border-line">
+    <nav
+      aria-label={t("sidebar.label")}
+      className="flex w-[232px] shrink-0 flex-col px-3 pb-3"
+    >
+      <div className="flex h-16 items-center px-3">
+        <HandyTextLogo width={96} />
+      </div>
+      <div className="flex flex-col gap-1">
         {availableSections.map((section) => {
           const Icon = section.icon;
           const isActive = activeSection === section.id;
-
           return (
-            <div
+            <button
               key={section.id}
-              className={`flex gap-2 items-center p-2 w-full rounded-lg cursor-pointer transition-colors ${
-                isActive
-                  ? "bg-logo-primary/80"
-                  : "hover:bg-line hover:opacity-100 opacity-85"
-              }`}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
               onClick={() => onSectionChange(section.id)}
+              className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-start text-[14px] font-medium transition-[background-color,box-shadow,color] duration-200 ease-soft focus-visible:outline-2 focus-visible:outline-accent-line ${
+                isActive
+                  ? "bg-surface text-text shadow-card"
+                  : "text-ink-2 hover:bg-surface/60 hover:text-text"
+              }`}
             >
-              <Icon width={24} height={24} className="shrink-0" />
-              <p
-                className="text-sm font-medium truncate"
-                title={t(section.labelKey)}
-              >
+              <Icon
+                width={18}
+                height={18}
+                strokeWidth={1.8}
+                className={`shrink-0 ${isActive ? "text-accent-ink" : "text-ink-3 group-hover:text-ink-2"}`}
+              />
+              <span className="truncate" title={t(section.labelKey)}>
                 {t(section.labelKey)}
-              </p>
-            </div>
+              </span>
+            </button>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 };

@@ -83,7 +83,7 @@ function App() {
   // is still on disk: they must update it before the app can transcribe.
   const [migrationModelId, setMigrationModelId] = useState<string | null>(null);
   const [currentSection, setCurrentSection] =
-    useState<SidebarSection>("general");
+    useState<SidebarSection>("history");
   const showHistory = useCallback(() => setCurrentSection("history"), []);
   const { settings, updateSetting } = useSettings();
   const direction = getLanguageDirection(i18n.language);
@@ -319,7 +319,7 @@ function App() {
     content = (
       <div
         dir={direction}
-        className="h-screen flex flex-col select-none cursor-default"
+        className="h-screen flex flex-col select-none cursor-default bg-canvas"
       >
         <ErrorBoundary context="What's New">
           <WhatsNewGate />
@@ -330,14 +330,19 @@ function App() {
             activeSection={currentSection}
             onSectionChange={setCurrentSection}
           />
-          {/* Scrollable content area */}
-          <div className="flex-1 flex flex-col overflow-hidden">
+          {/* The content panel: one big soft card on the canvas, scrolling inside. */}
+          <main className="my-2 me-2 flex flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-card">
             <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
               {/* Models fills the window: its table scrolls, not the page. */}
               <div
-                className={`flex flex-col items-center p-4 gap-4 ${currentSection === "models" ? "h-full" : ""}`}
+                className={`mx-auto flex w-full max-w-[820px] flex-col items-center gap-6 px-10 pt-9 pb-12 ${currentSection === "models" ? "h-full" : ""}`}
               >
                 <SecureInputWarning />
+                {currentSection !== "history" && currentSection !== "models" && (
+                  <h1 className="w-full font-heading text-[30px] leading-9 font-semibold tracking-[-0.02em]">
+                    {t(SECTIONS_CONFIG[currentSection].labelKey)}
+                  </h1>
+                )}
                 {renderSettingsContent(
                   currentSection,
                   setOnboardingPreview,
@@ -347,7 +352,7 @@ function App() {
                 )}
               </div>
             </div>
-          </div>
+          </main>
         </div>
         {/* Fixed footer at bottom */}
         <Footer onShowHistory={showHistory} />
