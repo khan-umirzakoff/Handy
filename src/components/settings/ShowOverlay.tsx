@@ -1,5 +1,8 @@
 import React, { useId } from "react";
 import { useTranslation } from "react-i18next";
+import { Move } from "lucide-react";
+import { Button } from "../ui/Button";
+import { showBarMoveHint } from "@/lib/barMoveHint";
 import { SettingContainer } from "../ui/SettingContainer";
 import { ChoiceCards } from "../ui/ChoiceCards";
 import { OverlayArt } from "./visuals/SettingArt";
@@ -14,7 +17,8 @@ interface ShowOverlayProps {
 const STYLES: OverlayStyle[] = ["none", "minimal", "live"];
 const POSITIONS: OverlayPosition[] = ["bottom", "left", "right"];
 
-/** The recording pill, picked by picture: how it looks, then where it sits. */
+/** The recording pill, picked by picture: how it looks, then where it sits.
+ *  Like Flow, the bar is moved by dragging it; the cards stay for the keyboard. */
 export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
   ({ descriptionMode = "tooltip", grouped = false }) => {
     const { t } = useTranslation();
@@ -74,6 +78,19 @@ export const ShowOverlay: React.FC<ShowOverlayProps> = React.memo(
                 art: <OverlayArt style={selectedStyle} position={position} />,
               }))}
             />
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Button
+                variant="primary-soft"
+                size="sm"
+                onClick={() => void showBarMoveHint()}
+              >
+                <Move className="size-4" aria-hidden="true" />
+                {t("settings.advanced.overlay.position.showMe")}
+              </Button>
+              <span className="text-[13px] text-ink-2">
+                {t("settings.advanced.overlay.position.dragHint")}
+              </span>
+            </div>
           </SettingContainer>
         )}
       </>

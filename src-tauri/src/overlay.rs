@@ -933,8 +933,15 @@ pub fn finish_overlay_drag(app: AppHandle, edge: String) -> Result<(), String> {
     };
 
     let mut app_settings = settings::get_settings(&app);
-    app_settings.overlay_position = position;
-    settings::write_settings(&app, app_settings);
+    if app_settings.overlay_position != position {
+        app_settings.overlay_position = position;
+        settings::write_settings(&app, app_settings);
+        // The settings window still holds the old edge; a later pick there would write it back.
+        let _ = app.emit(
+            "settings-changed",
+            serde_json::json!({ "setting": "overlay_position", "value": edge }),
+        );
+    }
 
     let (width, height) = stage_size(&app, position);
     let window = app

@@ -6,7 +6,7 @@
 // animates in CSS inside it, and we report the interactive rectangles so the
 // rest of the stage stays click-through.
 
-import { listen } from "@tauri-apps/api/event";
+import { emitTo, listen } from "@tauri-apps/api/event";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import React, {
   useCallback,
@@ -36,7 +36,7 @@ type ToastStage =
   | "visible"
   | "exiting"
   | "collapsing";
-type TipKind = "dictate" | "finishHint" | "cancel" | "stop";
+type TipKind = "dictate" | "finishHint" | "cancel" | "stop" | "move";
 type DragPhase = "idle" | "dragging" | "returning";
 
 const BARS = 10;
@@ -56,6 +56,8 @@ const TIP_AFTER_READY_MS = 150;
 const TIP_ON_TARGET_MS = 50;
 const DRAG_THRESHOLD_SQ = 25; // §6.1: 5 px
 const DOCK_DELAY_MS = 300; // §6.3 step 7
+// ux-spec §3 first-run hint: Flow ends its move hint after 6 s (status `zb` = 6e3).
+const MOVE_HINT_MS = 6000;
 const MORPH_MS = 420; // §7.2
 const EXIT_TO_COLLAPSE_MS = 100;
 const EXIT_TOTAL_MS = 520;
@@ -170,6 +172,18 @@ const Bar: React.FC = () => {
   const dragOrigin = useRef<{ x: number; y: number } | null>(null);
   const [armed, setArmed] = useState(false);
   const suppressClick = useRef(false);
+  const [hint, setHint] = useState(false);
+  const hintRef = useRef(false);
+  const hintTimer = useRef<number | undefined>(undefined);
+  const [hole, setHole] = useState<{ x: number; y: number } | null>(null);
+  const edgeRef = useRef<Edge>("bottom");
+  edgeRef.current = edge;
+  // The native listeners below are registered once; they reach the hint through these.
+  const startHintRef = useRef(() => {});
+  const endHintRef = useRef((_collapse: boolean) => {});
+  // Native hover held back during the hint, applied when it ends: the hit test
+  // only reports changes, so it would not repeat a value it already sent.
+  const heldNativeHover = useRef(false);
 
   const hotAreaRef = useRef<HTMLDivElement>(null);
   const waveRef = useRef<HTMLDivElement>(null);
@@ -211,6 +225,7 @@ const Bar: React.FC = () => {
       setNative(next);
       // Every session state replaces a card, so a new take never sits under an old one.
       closeToast();
+      if (next !== "resting") endHintRef.current(true);
     };
     void on<string>("show-overlay", (s) => {
       window.clearTimeout(clickStartTimer.current);
@@ -228,8 +243,11 @@ const Bar: React.FC = () => {
     void on<string>("overlay-position-changed", (e) => setEdge(edgeOf(e)));
     void on<boolean>("flowbar-native-hover", (h) => {
       nativeHover.current = true;
-      setRawHover(h);
+      heldNativeHover.current = h;
+      // The hint catches the whole display, so native hover means nothing then.
+      if (!hintRef.current) setRawHover(h);
     });
+    void on("overlay-move-hint", () => startHintRef.current());
     // Every 150 ms from Rust: Flow's floor-scaled level plus VAD. Like Flow's
     // MicActive/MicSilence, silence dims the bars and stops the ripple (§5.2).
     void on<{ level: number; speech: boolean }>("mic-level", (m) => {
@@ -395,6 +413,8 @@ const Bar: React.FC = () => {
           DRAG_THRESHOLD_SQ
         )
           return;
+        // The hint already holds the whole display; the drag takes it over.
+        endHintRef.current(false);
         hideTip();
         suppressClick.current = true;
         setDrag("dragging");
@@ -443,6 +463,65 @@ const Bar: React.FC = () => {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  // ---- first-run move hint (ux-spec §3) --------------------------------------
+  // Flow's FlowBarMoveHint: the display dims except a 180 px circle around the
+  // pill, and a tooltip says the bar can be dragged. Hovering or pressing the
+  // pill, a click elsewhere, a new take, or 6 s ends it.
+  const endHint = (collapse: boolean) => {
+    if (!hintRef.current) return;
+    hintRef.current = false;
+    window.clearTimeout(hintTimer.current);
+    setHint(false);
+    setHole(null);
+    hideTip();
+    if (nativeHover.current) setRawHover(heldNativeHover.current);
+    if (collapse)
+      void commands
+        .finishOverlayDrag(edgeRef.current)
+        .then(() => setFullDisplay(false));
+  };
+  const startHint = async () => {
+    if (
+      hintRef.current ||
+      drag !== "idle" ||
+      dragOrigin.current ||
+      nativeRef.current !== "resting" ||
+      stageRef.current !== "none"
+    )
+      return;
+    hintRef.current = true;
+    setHint(true);
+    hideTip();
+    // Armed before the window grows, so nothing can keep the display caught.
+    hintTimer.current = window.setTimeout(() => endHint(true), MOVE_HINT_MS);
+    const r = await commands.beginOverlayDrag();
+    if (!hintRef.current) {
+      // Ended while the window was growing: shrink it back, unless a drag
+      // took the display over meanwhile.
+      if (!dragOrigin.current) void commands.finishOverlayDrag(edgeRef.current);
+      return;
+    }
+    if (r.status !== "ok") {
+      endHint(false);
+      return;
+    }
+    setInsets(r.data);
+    // The hub marks the one-time hint seen only once it really showed.
+    void emitTo("main", "overlay-move-hint-shown").catch(() => {});
+  };
+  startHintRef.current = () => void startHint();
+  endHintRef.current = endHint;
+  useLayoutEffect(() => {
+    const el = bubbleRef.current;
+    if (!hint || !fullDisplay || !el) return;
+    const r = el.getBoundingClientRect();
+    setHole({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    setTip({ kind: "move", anchor: el });
+    // insets: the island steps in by them once they arrive, and the window's
+    // resize can land before they do.
+  }, [hint, fullDisplay, edge, insets]);
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
 
   // ---- toast morph (§7) ----------------------------------------------------
   const clearToastTimers = () => {
@@ -531,7 +610,7 @@ const Bar: React.FC = () => {
   const lastRects = useRef("");
   const reportRects = useCallback(() => {
     const rects: { x: number; y: number; width: number; height: number }[] = [];
-    if (drag !== "idle" || armed) {
+    if (drag !== "idle" || armed || hint) {
       rects.push({
         x: 0,
         y: 0,
@@ -563,7 +642,7 @@ const Bar: React.FC = () => {
     if (key === lastRects.current) return;
     lastRects.current = key;
     void commands.reportBarCatchRects(rects);
-  }, [drag, armed, state, toastActive, box]);
+  }, [drag, armed, hint, state, toastActive, box]);
   useEffect(() => {
     reportRects();
     // Again once the 100 ms pill and 420 ms toast transitions have settled.
@@ -595,6 +674,8 @@ const Bar: React.FC = () => {
       t("overlay.cancel")
     ) : tip?.kind === "stop" ? (
       t("overlay.finishAndPaste")
+    ) : tip?.kind === "move" ? (
+      t("overlay.moveHint")
     ) : null;
 
   const toastBody =
@@ -635,7 +716,18 @@ const Bar: React.FC = () => {
     ) : null;
 
   return (
-    <div className="bar-root" data-edge={edge}>
+    <div
+      className={`bar-root ${fullDisplay ? "full" : ""}`}
+      data-edge={edge}
+      style={
+        {
+          "--inset-top": `${insets.top}px`,
+          "--inset-bottom": `${insets.bottom}px`,
+          "--inset-left": `${insets.left}px`,
+          "--inset-right": `${insets.right}px`,
+        } as React.CSSProperties
+      }
+    >
       {drag !== "idle" && fullDisplay && (
         <>
           <div
@@ -647,14 +739,6 @@ const Bar: React.FC = () => {
               className={`drop-zone ${z} ${dropEdge === z ? "hovered" : ""} ${
                 drag === "returning" ? "exiting" : ""
               }`}
-              style={
-                {
-                  "--inset-top": `${insets.top}px`,
-                  "--inset-bottom": `${insets.bottom}px`,
-                  "--inset-left": `${insets.left}px`,
-                  "--inset-right": `${insets.right}px`,
-                } as React.CSSProperties
-              }
             />
           ))}
         </>
@@ -671,6 +755,19 @@ const Bar: React.FC = () => {
             <rect x="12.5" y="7" width="2" height="2" rx="1" />
           </svg>
         </div>
+      )}
+
+      {hint && fullDisplay && hole && (
+        <div
+          className="move-hint"
+          style={
+            {
+              "--hx": `${hole.x}px`,
+              "--hy": `${hole.y}px`,
+            } as React.CSSProperties
+          }
+          onMouseDown={() => endHint(true)}
+        />
       )}
 
       <div className={`island ${drag !== "idle" ? "hidden" : ""}`}>
@@ -695,6 +792,10 @@ const Bar: React.FC = () => {
                   aria-label={t("overlay.dictate")}
                   onClick={onBubbleClick}
                   onMouseEnter={(e) => {
+                    if (hintRef.current) {
+                      endHint(true);
+                      return;
+                    }
                     if (state === "ready")
                       showTipSoon("dictate", e.currentTarget, TIP_ON_TARGET_MS);
                     else if (state === "popo")
@@ -832,7 +933,14 @@ const Tooltip: React.FC<{
       return;
     }
     const r = tip.anchor.getBoundingClientRect();
-    const gap = tip.kind === "dictate" || tip.kind === "finishHint" ? 4 : 10;
+    // The move hint sits 12 px off (Flow). Flow puts it above the pill on every
+    // edge; on a side edge that runs off screen, so ours goes inward like the rest.
+    const gap =
+      tip.kind === "move"
+        ? 12
+        : tip.kind === "dictate" || tip.kind === "finishHint"
+          ? 4
+          : 10;
     if (edge === "bottom") setPos({ x: r.left + r.width / 2, y: r.top - gap });
     else if (edge === "left")
       setPos({ x: r.right + gap, y: r.top + r.height / 2 });

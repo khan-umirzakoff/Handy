@@ -103,6 +103,62 @@ body,
 .island.hidden {
   display: none;
 }
+/* While the window covers the display (drag, move hint) the island keeps its
+   docked spot: the stage sits on the work area, so step in by its insets.
+   shortcut: macOS only; Windows/Linux dock the stage on the monitor bounds plus
+   8 px (overlay.rs OVERLAY_EDGE_OFFSET), so the island shifts there during the
+   hint. Send the platform's offsets from begin_overlay_drag before shipping them. */
+.bar-root.full[data-edge="bottom"] .island {
+  bottom: var(--inset-bottom);
+  left: calc(50% - (var(--inset-right) - var(--inset-left)) / 2);
+}
+.bar-root.full[data-edge="left"] .island,
+.bar-root.full[data-edge="right"] .island {
+  top: calc(50% + (var(--inset-top) - var(--inset-bottom)) / 2);
+}
+.bar-root.full[data-edge="left"] .island {
+  left: var(--inset-left);
+}
+.bar-root.full[data-edge="right"] .island {
+  right: var(--inset-right);
+}
+
+/* ux-spec §3 first-run move hint (Flow `blackoutOverlay`, status index.css:2832
+   and its fade-in/fade-out at :2845-2850): #1a1a1a to 0.8 in 0.3 s, out from
+   5.7 s, a clear 180 px circle around the pill. */
+.move-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: #1a1a1a;
+  opacity: 0;
+  -webkit-mask-image: radial-gradient(
+    circle 180px at var(--hx) var(--hy),
+    transparent 180px,
+    #000 180px
+  );
+  mask-image: radial-gradient(
+    circle 180px at var(--hx) var(--hy),
+    transparent 180px,
+    #000 180px
+  );
+  animation:
+    move-hint-in 0.3s ease-in forwards,
+    move-hint-out 0.3s ease-out 5.7s forwards;
+}
+@keyframes move-hint-in {
+  to {
+    opacity: 0.8;
+  }
+}
+@keyframes move-hint-out {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+  }
+}
 
 .indicator-layer {
   position: absolute;

@@ -527,7 +527,9 @@
             "bottom": "Pastda",
             "left": "Chapda",
             "right": "Oʻngda"
-          }
+          },
+          "showMe": "Koʻrsatish",
+          "dragHint": "Panelning oʻzini ham ushlab, istalgan chetga surish mumkin."
         }
       },
       "pasteMethod": {
@@ -989,7 +991,8 @@
     "pasteRecoveryCopied": "Nusxa olindi",
     "dictate": "Gapiring",
     "cancel": "Bekor qilish",
-    "pressToFinish": "Tugatish uchun <key>{{hotkey}}</key> ni bosing"
+    "pressToFinish": "Tugatish uchun <key>{{hotkey}}</key> ni bosing",
+    "moveHint": "Ushlab, istalgan chetga suring"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 ta tezkor tugmani bloklayotgan boʻlishi mumkin",

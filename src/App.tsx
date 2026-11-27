@@ -8,6 +8,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   checkAccessibilityPermission,
   checkMicrophonePermission,
@@ -36,6 +38,10 @@ import { commands } from "@/bindings";
 import { deleteRetiredModel } from "@/lib/models/retired";
 import { NoticePanel } from "@/components/notices/NoticePanel";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
+import { showBarMoveHint } from "@/lib/barMoveHint";
+
+// Long enough for the window to settle before the screen dims.
+const MOVE_HINT_DELAY_MS = 1500;
 
 // flow is first-run onboarding; the rest are single screens for returning users.
 type OnboardingStep =
@@ -123,6 +129,63 @@ function App() {
       refreshOutputDevices();
     }
   }, [onboardingStep, refreshAudioDevices, refreshOutputDevices]);
+
+  // ux-spec §3: once, while the user is in the app, the bar shows that it can
+  // be dragged (Flow asks this from a Hub card; we just show it). Waits for the
+  // window's focus: a window that is open but behind another app is not enough.
+  // shortcut: the seen flag lives in this webview's localStorage, so clearing
+  // webview data shows the hint again; move it to settings if that matters.
+  useEffect(() => {
+    if (onboardingStep !== "done") return;
+    const KEY = "shivir.barMoveHintSeen";
+    const seen = () => {
+      try {
+        return localStorage.getItem(KEY) !== null;
+      } catch {
+        return true;
+      }
+    };
+    if (seen()) return;
+    const markSeen = () => {
+      try {
+        localStorage.setItem(KEY, "1");
+      } catch {
+        // Unwritable storage: the hint may show again next launch.
+      }
+    };
+    const win = getCurrentWindow();
+    let timer: number | undefined;
+    const fire = async () => {
+      const [focused, s] = await Promise.all([
+        win.isFocused(),
+        commands.getAppSettings(),
+      ]);
+      if (seen() || !focused || s.status !== "ok") return;
+      if (s.data.overlay_style === "none") return;
+      // Like Flow, only for a bar that was never moved.
+      if (s.data.overlay_position !== "bottom") {
+        markSeen();
+        return;
+      }
+      // The bar may refuse (a take or card on screen, still loading): it
+      // answers overlay-move-hint-shown only when the hint really showed.
+      void showBarMoveHint();
+    };
+    const shown = listen("overlay-move-hint-shown", markSeen);
+    const arm = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void fire(), MOVE_HINT_DELAY_MS);
+    };
+    arm();
+    const unlisten = win.onFocusChanged(({ payload: focused }) =>
+      focused ? arm() : window.clearTimeout(timer),
+    );
+    return () => {
+      window.clearTimeout(timer);
+      void unlisten.then((off) => off());
+      void shown.then((off) => off());
+    };
+  }, [onboardingStep]);
 
   // Handle keyboard shortcuts for debug mode toggle
   useEffect(() => {

@@ -527,7 +527,9 @@
             "bottom": "तल",
             "left": "बायाँ",
             "right": "दायाँ"
-          }
+          },
+          "showMe": "Show me",
+          "dragHint": "You can also hold the bar itself and drag it to an edge."
         }
       },
       "pasteMethod": {
@@ -989,7 +991,8 @@
     "pasteRecoveryCopied": "Copied",
     "dictate": "Dictate",
     "cancel": "Cancel",
-    "pressToFinish": "Press <key>{{hotkey}}</key> to finish and paste"
+    "pressToFinish": "Press <key>{{hotkey}}</key> to finish and paste",
+    "moveHint": "Hold and drag me to any edge"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} ले 1 सर्टकट रोकिरहेको हुन सक्छ",
