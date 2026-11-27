@@ -338,11 +338,12 @@ function App() {
                 className={`mx-auto flex w-full max-w-[820px] flex-col items-center gap-6 px-10 pt-9 pb-12 ${currentSection === "models" ? "h-full" : ""}`}
               >
                 <SecureInputWarning />
-                {currentSection !== "history" && currentSection !== "models" && (
-                  <h1 className="w-full font-heading text-[30px] leading-9 font-semibold tracking-[-0.02em]">
-                    {t(SECTIONS_CONFIG[currentSection].labelKey)}
-                  </h1>
-                )}
+                {currentSection !== "history" &&
+                  currentSection !== "models" && (
+                    <h1 className="w-full font-heading text-[30px] leading-9 font-semibold tracking-[-0.02em]">
+                      {t(SECTIONS_CONFIG[currentSection].labelKey)}
+                    </h1>
+                  )}
                 {renderSettingsContent(
                   currentSection,
                   setOnboardingPreview,
