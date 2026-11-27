@@ -48,6 +48,8 @@ mockIPC((cmd, args) => {
     case "plugin:macos-permissions|check_accessibility_permission":
     case "plugin:macos-permissions|check_microphone_permission":
       return true;
+    case "plugin:app|version":
+      return "0.5.0";
     case "get_app_settings":
       return S;
     case "get_default_settings":

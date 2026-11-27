@@ -329,13 +329,14 @@ function App() {
           <Sidebar
             activeSection={currentSection}
             onSectionChange={setCurrentSection}
+            footer={<Footer onShowHistory={showHistory} />}
           />
           {/* The content panel: one big soft card on the canvas, scrolling inside. */}
-          <main className="my-2 me-2 flex flex-1 flex-col overflow-hidden rounded-panel bg-surface shadow-card">
+          <main className="my-2 me-2 flex flex-1 flex-col overflow-hidden rounded-sheet bg-surface shadow-card">
             <div ref={settingsScrollRef} className="flex-1 overflow-y-auto">
               {/* Models fills the window: its table scrolls, not the page. */}
               <div
-                className={`mx-auto flex w-full max-w-[820px] flex-col items-center gap-6 px-10 pt-9 pb-12 ${currentSection === "models" ? "h-full" : ""}`}
+                className={`mx-auto flex w-full max-w-[820px] flex-col items-center gap-6 px-10 pt-9 pb-12 max-[900px]:px-6 ${currentSection === "models" ? "h-full" : ""}`}
               >
                 <SecureInputWarning />
                 {currentSection !== "history" &&
@@ -355,8 +356,6 @@ function App() {
             </div>
           </main>
         </div>
-        {/* Fixed footer at bottom */}
-        <Footer onShowHistory={showHistory} />
         <FileDropOverlay onDropped={showHistory} />
       </div>
     );

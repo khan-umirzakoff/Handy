@@ -32,7 +32,7 @@ export const Switch: React.FC<SwitchProps> = ({
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <div className="relative w-11 h-6 bg-line peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-logo-primary rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-line-strong after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-background-ui peer-disabled:opacity-50"></div>
+      <div className="relative h-[26px] w-11 rounded-full bg-surface-3 shadow-[inset_0_0_0_1px_var(--sv-line-strong)] transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-ink peer-checked:bg-accent-fill peer-checked:shadow-none peer-checked:after:translate-x-[18px] rtl:peer-checked:after:-translate-x-[18px] after:absolute after:top-[3px] after:start-[3px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow-[0_1px_3px_rgb(0_0_0/0.25)] after:transition-transform after:duration-200 after:content-[''] peer-disabled:opacity-50"></div>
     </label>
   );
 };

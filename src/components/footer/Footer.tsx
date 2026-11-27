@@ -27,22 +27,18 @@ const Footer: React.FC<FooterProps> = ({ onShowHistory }) => {
     fetchVersion();
   }, []);
 
+  // In the sidebar's foot: model and transcription status, then updates and the version.
   return (
-    <div className="w-full border-t border-line pt-3">
-      <div className="flex justify-between items-center text-xs px-4 pb-3 text-ink-2">
-        <div className="flex items-center gap-4">
-          <ModelSelector />
-          <TranscriptionStatus onShowHistory={onShowHistory} />
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* Update Status */}
-          <div className="flex items-center gap-1">
-            <UpdateChecker />
-            <span>•</span>
-            {/* eslint-disable-next-line i18next/no-literal-string */}
-            <span>v{version}</span>
-          </div>
+    <div className="flex flex-col gap-2 px-3 text-[12px] text-ink-2">
+      <div className="flex min-w-0 flex-col items-start gap-1.5">
+        <ModelSelector />
+        <TranscriptionStatus onShowHistory={onShowHistory} />
+      </div>
+      <div className="flex min-w-0 flex-col items-start gap-1 text-ink-3">
+        <UpdateChecker />
+        <div className="flex items-center gap-1.5">
+          {/* eslint-disable-next-line i18next/no-literal-string */}
+          <span>v{version}</span>
           <NoticeChip />
         </div>
       </div>

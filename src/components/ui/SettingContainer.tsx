@@ -25,16 +25,19 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   tooltipPosition = "top",
   grow = false,
 }) => {
+  // The explanation waits until the row is pointed at or focused: the label carries the row.
   const info = (
-    <InfoTooltip
-      text={description}
-      placement={tooltipPosition === "bottom" ? "below" : "above"}
-    />
+    <span className="opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+      <InfoTooltip
+        text={description}
+        placement={tooltipPosition === "bottom" ? "below" : "above"}
+      />
+    </span>
   );
 
   const containerClasses = grouped
-    ? "px-5 py-3.5"
-    : "px-5 py-3.5 rounded-card bg-surface shadow-card";
+    ? "group/row px-5 py-3.5"
+    : "group/row px-5 py-3.5 rounded-tile bg-raised shadow-card";
 
   if (layout === "stacked") {
     if (descriptionMode === "tooltip") {
@@ -42,7 +45,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={containerClasses}>
           <div className="flex items-center gap-2 mb-2">
             <h3
-              className={`text-[14.5px] font-medium ${disabled ? "opacity-50" : ""}`}
+              className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
             >
               {title}
             </h3>
@@ -57,7 +60,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       <div className={containerClasses}>
         <div className="mb-2">
           <h3
-            className={`text-[14.5px] font-medium ${disabled ? "opacity-50" : ""}`}
+            className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
           >
             {title}
           </h3>
@@ -75,8 +78,8 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
   // Horizontal layout (default)
   const horizontalContainerClasses = `${
     grouped
-      ? "flex items-center justify-between gap-6 min-h-14 px-5 py-3"
-      : "flex items-center justify-between gap-6 min-h-14 px-5 py-3 rounded-card bg-surface shadow-card"
+      ? "group/row flex items-center justify-between gap-6 min-h-14 px-5 py-3"
+      : "group/row flex items-center justify-between gap-6 min-h-14 px-5 py-3 rounded-tile bg-raised shadow-card"
   }${grow ? " gap-4" : ""}`;
   const titleClasses = grow ? "max-w-2/3 shrink-0" : "max-w-2/3";
   const controlClasses = grow
@@ -89,7 +92,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
         <div className={titleClasses}>
           <div className="flex items-center gap-2">
             <h3
-              className={`text-[14.5px] font-medium ${disabled ? "opacity-50" : ""}`}
+              className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
             >
               {title}
             </h3>
@@ -105,7 +108,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
     <div className={horizontalContainerClasses}>
       <div className={titleClasses}>
         <h3
-          className={`text-[14.5px] font-medium ${disabled ? "opacity-50" : ""}`}
+          className={`text-[15px] font-medium ${disabled ? "opacity-50" : ""}`}
         >
           {title}
         </h3>

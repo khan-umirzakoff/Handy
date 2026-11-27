@@ -20,22 +20,35 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
   const reduce = useReducedMotion();
   const [step, setStep] = useState(0);
 
+  // Loops only while the window is visible; with Reduce Motion it rests on the finished frame.
   useEffect(() => {
     if (reduce) return;
-    const id = window.setInterval(() => setStep((s) => (s + 1) % 3), STEP_MS);
-    return () => window.clearInterval(id);
+    let id = 0;
+    const start = () => {
+      window.clearInterval(id);
+      if (!document.hidden) {
+        id = window.setInterval(() => setStep((s) => (s + 1) % 3), STEP_MS);
+      }
+    };
+    start();
+    document.addEventListener("visibilitychange", start);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("visibilitychange", start);
+    };
   }, [reduce]);
+  const shown = reduce ? 2 : step;
 
   const line = t("home.demoLine");
   const words = line.split(" ");
 
   return (
     <section
-      aria-label={line}
-      className="flex w-full flex-col gap-6 rounded-card bg-[linear-gradient(160deg,var(--sv-accent-soft),var(--sv-surface-2)_70%)] p-8"
+      aria-label={t("home.howItWorks")}
+      className="flex w-full flex-col gap-6 rounded-tile bg-[linear-gradient(160deg,var(--sv-accent-soft),var(--sv-surface-2)_70%)] p-8"
     >
       <div className="flex items-center justify-center gap-8">
-        <Keycaps binding={binding} osType={osType} pressed={step === 0} />
+        <Keycaps binding={binding} osType={osType} pressed={shown === 0} />
 
         <div className="flex h-11 w-[132px] items-center justify-center gap-[5px] rounded-full bg-[#141617] px-5 shadow-pop">
           {BARS.map((h, i) => (
@@ -64,8 +77,8 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
                 key={i}
                 initial={false}
                 animate={{
-                  opacity: step === 2 || reduce ? 1 : 0,
-                  filter: step === 2 || reduce ? "blur(0px)" : "blur(2px)",
+                  opacity: shown === 2 ? 1 : 0,
+                  filter: shown === 2 ? "blur(0px)" : "blur(2px)",
                 }}
                 transition={{ duration: 0.3, delay: step === 2 ? i * 0.07 : 0 }}
               >
@@ -75,7 +88,7 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
           </span>
           <span
             aria-hidden="true"
-            className="ms-0.5 h-5 w-[2px] animate-pulse rounded-full bg-accent-fill"
+            className="ms-0.5 h-5 w-[2px] motion-safe:animate-pulse rounded-full bg-accent-fill"
           />
         </div>
       </div>
@@ -85,7 +98,9 @@ export const DictationDemo: React.FC<{ binding: string; osType: OSType }> = ({
           <li
             key={s}
             className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-300 ${
-              i === step ? "bg-surface text-text shadow-card" : "text-ink-3"
+              reduce || i === step
+                ? "bg-surface text-text shadow-card"
+                : "text-ink-3"
             }`}
           >
             {t(`home.steps.${s}`)}

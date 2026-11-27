@@ -1014,7 +1014,7 @@ pub fn run(cli_args: CliArgs) {
             let mut win_builder =
                 tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::App("/".into()))
                     .title("Shivir")
-                    .inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
+                    .inner_size(utils::MAIN_WINDOW_OPEN_SIZE.0, utils::MAIN_WINDOW_OPEN_SIZE.1)
                     .min_inner_size(utils::MAIN_WINDOW_SIZE.0, utils::MAIN_WINDOW_SIZE.1)
                     .resizable(true)
                     .maximizable(true)
@@ -1037,10 +1037,11 @@ pub fn run(cli_args: CliArgs) {
             {
                 let bar = utils::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let (width, height) = utils::MAIN_WINDOW_SIZE;
-                    let size = tauri::LogicalSize::new(width, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
+                    let (min_w, min_h) = utils::MAIN_WINDOW_SIZE;
+                    let (width, height) = utils::MAIN_WINDOW_OPEN_SIZE;
+                    let _ = main_window
+                        .set_min_size(Some(tauri::LogicalSize::new(min_w, min_h + bar)));
+                    let _ = main_window.set_size(tauri::LogicalSize::new(width, height + bar));
                     let _ = main_window.center();
                 }
             }

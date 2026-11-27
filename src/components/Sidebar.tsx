@@ -87,11 +87,14 @@ export const SECTIONS_CONFIG = {
 interface SidebarProps {
   activeSection: SidebarSection;
   onSectionChange: (section: SidebarSection) => void;
+  /** Status shown at the sidebar's foot (model, updates, version). */
+  footer?: React.ReactNode;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
   onSectionChange,
+  footer,
 }) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -103,7 +106,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <nav
       aria-label={t("sidebar.label")}
-      className="flex w-[232px] shrink-0 flex-col px-3 pb-3"
+      className="flex w-[232px] shrink-0 flex-col px-3 pb-4 max-[900px]:w-[200px]"
     >
       <div className="flex h-16 items-center px-3">
         <HandyTextLogo width={96} />
@@ -118,7 +121,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="button"
               aria-current={isActive ? "page" : undefined}
               onClick={() => onSectionChange(section.id)}
-              className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-start text-[14px] font-medium transition-[background-color,box-shadow,color] duration-200 ease-soft focus-visible:outline-2 focus-visible:outline-accent-line ${
+              className={`group flex h-10 w-full items-center gap-3 rounded-xl px-3 text-start text-[14px] font-medium transition-[background-color,box-shadow,color] duration-200 ease-soft ${
                 isActive
                   ? "bg-surface text-text shadow-card"
                   : "text-ink-2 hover:bg-surface/60 hover:text-text"
@@ -137,6 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
       </div>
+      {footer && <div className="mt-auto pt-4">{footer}</div>}
     </nav>
   );
 };

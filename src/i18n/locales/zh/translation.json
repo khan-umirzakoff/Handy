@@ -1025,6 +1025,8 @@
     },
     "listen": "Listen",
     "hideAudio": "Hide recording",
-    "copied": "Copied"
+    "copied": "Copied",
+    "more": "More actions",
+    "howItWorks": "How dictation works"
   }
 }

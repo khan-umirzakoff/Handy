@@ -21,7 +21,7 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
           )}
         </div>
       )}
-      <div className="rounded-card bg-surface shadow-card overflow-visible">
+      <div className="rounded-tile bg-raised shadow-card overflow-visible">
         <div className="divide-y divide-line">{children}</div>
       </div>
     </section>

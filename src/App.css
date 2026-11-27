@@ -45,6 +45,7 @@
   /* Shivir surfaces and states as utilities: bg-canvas, bg-surface-2, text-accent-ink, bg-success-soft… */
   --color-canvas: var(--sv-canvas);
   --color-surface: var(--sv-surface);
+  --color-raised: var(--sv-raised);
   --color-surface-2: var(--sv-surface-2);
   --color-surface-3: var(--sv-surface-3);
   --color-accent-fill: var(--sv-accent-fill);
@@ -56,8 +57,9 @@
   --color-warning-soft: var(--sv-warning-soft);
   --color-danger: var(--sv-danger);
   --color-danger-soft: var(--sv-danger-soft);
-  --radius-card: var(--sv-radius-card);
-  --radius-panel: var(--sv-radius-panel);
+  /* Named apart from onboarding's --radius-card/--radius-panel (12/16), which stay as they are. */
+  --radius-tile: var(--sv-radius-card);
+  --radius-sheet: var(--sv-radius-panel);
   --shadow-card: var(--sv-shadow-card);
   --shadow-pop: var(--sv-shadow-pop);
   --ease-soft: var(--sv-ease);
@@ -91,13 +93,6 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-foreground: var(--foreground);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /* Noto Sans CJK subset (see src/lib/utils/cjkFont.ts): Windows' CJK fonts
@@ -346,7 +341,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
   }
   body {
     @apply bg-background text-foreground;

@@ -10,6 +10,7 @@ import { readFile } from "@tauri-apps/plugin-fs";
 import {
   Check,
   Copy,
+  Ellipsis,
   FileAudio,
   FilePlus,
   FolderOpen,
@@ -37,6 +38,13 @@ import { copyToClipboard } from "./clipboard";
 import { HomeHeader } from "@/components/hub/HomeHeader";
 import { DictationDemo } from "@/components/hub/DictationDemo";
 import { formatDay } from "@/lib/utils/dayLabel";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/kit/dropdown-menu";
 import { useSettings } from "@/hooks/useSettings";
 import {
   pickAndTranscribeFiles,
@@ -52,6 +60,7 @@ const IconButton: React.FC<{
   children: React.ReactNode;
 }> = ({ onClick, title, disabled, active, children }) => (
   <button
+    type="button"
     onClick={onClick}
     disabled={disabled}
     aria-label={title}
@@ -339,7 +348,7 @@ export const HistorySettings: React.FC = () => {
       ) : (
         <AudioPlayerGroup>
           {reads.length > 0 && (
-            <div className="overflow-hidden rounded-card bg-surface shadow-card divide-y divide-line">
+            <div className="overflow-hidden rounded-tile bg-raised shadow-card divide-y divide-line">
               {reads.map((read) => (
                 <FileReadRow key={`read-${read.id}`} read={read} />
               ))}
@@ -357,7 +366,10 @@ export const HistorySettings: React.FC = () => {
               >
                 {group.label}
               </h2>
-              <ul className="overflow-hidden rounded-card bg-surface shadow-card divide-y divide-line">
+              <ul
+                role="list"
+                className="overflow-hidden rounded-tile bg-raised shadow-card divide-y divide-line"
+              >
                 {group.entries.map((entry) => (
                   <HistoryEntryComponent
                     key={entry.id}
@@ -443,6 +455,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [cancelling, setCancelling] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [showAudio, setShowAudio] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
 
@@ -509,13 +522,24 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   }
 
   return (
-    <li className="group relative grid grid-cols-[56px_minmax(0,1fr)_auto] items-start gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2">
-      <time
-        dateTime={new Date(entry.timestamp * 1000).toISOString()}
-        className="pt-px text-[13px] leading-[22px] text-ink-3 tabular-nums"
-      >
-        {time}
-      </time>
+    <li className="group relative grid grid-cols-[56px_minmax(0,1fr)] items-start gap-x-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-2 focus-within:bg-surface-2">
+      <div className="flex flex-col items-start gap-1.5">
+        <time
+          dateTime={new Date(entry.timestamp * 1000).toISOString()}
+          className="pt-px text-[13px] leading-[22px] text-ink-3 tabular-nums"
+        >
+          {time}
+        </time>
+        {entry.saved && (
+          <Star
+            width={13}
+            height={13}
+            fill="currentColor"
+            className="text-accent-ink"
+            aria-label={t("settings.history.unsave")}
+          />
+        )}
+      </div>
 
       <div className="flex min-w-0 flex-col items-start gap-1.5">
         <p
@@ -580,8 +604,8 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       </div>
 
       <div
-        className={`flex items-center gap-0.5 transition-opacity duration-150 ${
-          showAudio || entry.saved || showCopied
+        className={`absolute end-3 top-2.5 flex items-center gap-0.5 rounded-full bg-raised p-1 shadow-card transition-opacity duration-150 ${
+          showAudio || showCopied || menuOpen
             ? "opacity-100"
             : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
         }`}
@@ -613,46 +637,54 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
             <Copy width={16} height={16} />
           )}
         </IconButton>
-        <IconButton
-          onClick={onToggleSaved}
-          active={entry.saved}
-          title={
-            entry.saved
-              ? t("settings.history.unsave")
-              : t("settings.history.save")
-          }
-        >
-          <Star
-            width={16}
-            height={16}
-            fill={entry.saved ? "currentColor" : "none"}
-          />
-        </IconButton>
-        {retrying ? (
-          <IconButton
-            onClick={() => {
-              setCancelling(true);
-              void cancelTranscription(entry.id);
-            }}
-            disabled={cancelling}
-            title={t("settings.history.cancelTranscription")}
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+          <DropdownMenuTrigger
+            render={
+              <button
+                type="button"
+                title={t("home.more")}
+                aria-label={t("home.more")}
+                className="flex size-8 items-center justify-center rounded-full text-ink-3 transition-colors duration-150 hover:bg-surface-3 hover:text-text cursor-pointer"
+              />
+            }
           >
-            <X width={16} height={16} />
-          </IconButton>
-        ) : (
-          <IconButton
-            onClick={() => retryTranscription(entry.id)}
-            title={t("settings.history.retranscribe")}
-          >
-            <RotateCcw width={16} height={16} />
-          </IconButton>
-        )}
-        <IconButton
-          onClick={handleDeleteEntry}
-          title={t("settings.history.delete")}
-        >
-          <Trash2 width={16} height={16} />
-        </IconButton>
+            <Ellipsis width={16} height={16} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={onToggleSaved}>
+              <Star
+                width={16}
+                height={16}
+                fill={entry.saved ? "currentColor" : "none"}
+              />
+              {entry.saved
+                ? t("settings.history.unsave")
+                : t("settings.history.save")}
+            </DropdownMenuItem>
+            {retrying ? (
+              <DropdownMenuItem
+                disabled={cancelling}
+                onClick={() => {
+                  setCancelling(true);
+                  void cancelTranscription(entry.id);
+                }}
+              >
+                <X width={16} height={16} />
+                {t("settings.history.cancelTranscription")}
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem onClick={() => retryTranscription(entry.id)}>
+                <RotateCcw width={16} height={16} />
+                {t("settings.history.retranscribe")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={handleDeleteEntry}>
+              <Trash2 width={16} height={16} />
+              {t("settings.history.delete")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </li>
   );

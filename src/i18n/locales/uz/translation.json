@@ -1025,6 +1025,8 @@
     },
     "listen": "Tinglash",
     "hideAudio": "Yozuvni yashirish",
-    "copied": "Nusxa olindi"
+    "copied": "Nusxa olindi",
+    "more": "Boshqa amallar",
+    "howItWorks": "Diktovka qanday ishlaydi"
   }
 }

@@ -1,10 +1,8 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CalendarCheck, MessageSquareText, Type } from "lucide-react";
-import type { HistoryEntry } from "@/bindings";
+import { commands, events, type HistoryEntry } from "@/bindings";
 import { formatDay } from "@/lib/utils/dayLabel";
-
-const DAY = 86_400_000;
 
 const startOfDay = (ms: number) => {
   const d = new Date(ms);
@@ -12,21 +10,58 @@ const startOfDay = (ms: number) => {
   return d.getTime();
 };
 
+/** The day before, by the calendar (a DST day is 23 or 25 hours). */
+const dayBefore = (ms: number) => {
+  const d = new Date(ms);
+  d.setDate(d.getDate() - 1);
+  return d.getTime();
+};
+
 const countWords = (text: string) =>
   text.trim() ? text.trim().split(/\s+/u).length : 0;
 
-/** Today's words and dictations, and how many days in a row up to today have one. */
+/**
+ * Today's words and dictations, and the run of days with a dictation. The run counts through
+ * yesterday until today has one, so it never reads 0 in the morning.
+ */
 export const homeStats = (entries: HistoryEntry[], now = Date.now()) => {
   const today = startOfDay(now);
   const todays = entries.filter((e) => e.timestamp * 1000 >= today);
   const days = new Set(entries.map((e) => startOfDay(e.timestamp * 1000)));
   let streak = 0;
-  for (let d = today; days.has(d); d -= DAY) streak++;
+  let d = days.has(today) ? today : dayBefore(today);
+  while (days.has(d)) {
+    streak++;
+    d = dayBefore(d);
+  }
   return {
     words: todays.reduce((n, e) => n + countWords(e.transcription_text), 0),
     dictations: todays.length,
     streak,
   };
+};
+
+// shortcut: stats read the newest STATS_PAGE entries in one call, not a SQL aggregate; past
+// that many dictations a long streak undercounts. Add a get_home_stats command when it matters.
+const STATS_PAGE = 2000;
+
+/** Every entry the numbers need, refreshed whenever history changes. */
+const useStatsEntries = () => {
+  const [entries, setEntries] = useState<HistoryEntry[]>([]);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const res = await commands.getHistoryEntries(null, STATS_PAGE);
+      if (alive && res.status === "ok") setEntries(res.data.entries);
+    };
+    void load();
+    const unlisten = events.historyUpdatePayload.listen(() => void load());
+    return () => {
+      alive = false;
+      void unlisten.then((u) => u());
+    };
+  }, []);
+  return entries;
 };
 
 const greetingKey = (hour: number) =>
@@ -40,7 +75,7 @@ const Stat: React.FC<{
   locale: string;
 }> = ({ icon: Icon, value, label, accent, locale }) => (
   <div
-    className={`flex flex-col gap-3 rounded-card p-5 ${accent ? "bg-accent-soft" : "bg-surface-2"}`}
+    className={`flex flex-col gap-3 rounded-tile p-5 ${accent ? "bg-accent-soft" : "bg-surface-2"}`}
   >
     <Icon
       width={18}
@@ -64,7 +99,8 @@ export const HomeHeader: React.FC<{
   actions?: React.ReactNode;
 }> = ({ entries, actions }) => {
   const { t, i18n } = useTranslation();
-  const stats = useMemo(() => homeStats(entries), [entries]);
+  const all = useStatsEntries();
+  const stats = useMemo(() => homeStats(all), [all]);
   const today = formatDay(new Date(), i18n.language);
 
   return (
@@ -81,7 +117,7 @@ export const HomeHeader: React.FC<{
         {actions}
       </div>
       {entries.length > 0 && (
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           <Stat
             icon={Type}
             value={stats.words}

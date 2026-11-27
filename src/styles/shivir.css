@@ -7,48 +7,41 @@
  * schemes, and extra colour costs attention (Peters, IJHCI 2022). So: warm-neutral paper, white cards,
  * ONE calm blue-teal accent, and status colours used only for status, softened (coral, not alarm red).
  *
- * Every colour is a light-dark() pair; `color-scheme` on :root (App.css: OS, or the `theme` setting via
- * data-theme) picks the side. Text pairs are checked at ≥4.5:1 on the surface they sit on.
+ * Light values sit on :root; dark ones follow the OS, or the `theme` setting via data-theme (the same
+ * rule theme.css uses). Not light-dark(): that needs WebKit 17.5, and the app supports older macOS.
+ * Text pairs are checked at ≥4.5:1 on the surface they sit on.
  */
 :root {
   /* Surfaces */
-  --sv-canvas: light-dark(#f4f4f1, #131415); /* the window, behind everything */
-  --sv-surface: light-dark(#ffffff, #1c1d1f); /* cards, the content panel */
-  --sv-surface-2: light-dark(
-    #f7f7f4,
-    #222426
-  ); /* hover, quiet fills inside a card */
-  --sv-surface-3: light-dark(
-    #efefeb,
-    #2a2c2f
-  ); /* pressed, tracks, secondary buttons */
+  --sv-canvas: #f4f4f1; /* the window, behind everything */
+  --sv-surface: #ffffff; /* cards, the content panel */
+  --sv-raised: #ffffff; /* cards inside the panel (a step up in dark) */
+  --sv-surface-2: #f7f7f4; /* hover, quiet fills inside a card */
+  --sv-surface-3: #efefeb; /* pressed, tracks, secondary buttons */
 
   /* Ink (6.4 / 4.7:1 on white; 7.4 / 5.3:1 on the dark surface) */
-  --sv-ink: light-dark(#1c1d1f, #ececea);
-  --sv-ink-2: light-dark(#5c5f66, #a9acb0);
-  --sv-ink-3: light-dark(#686c73, #8c9096);
-  --sv-line: light-dark(rgb(28 29 31 / 0.08), rgb(255 255 255 / 0.08));
-  --sv-line-strong: light-dark(rgb(28 29 31 / 0.16), rgb(255 255 255 / 0.16));
+  --sv-ink: #1c1d1f;
+  --sv-ink-2: #5c5f66;
+  --sv-ink-3: #686c73;
+  --sv-line: rgb(28 29 31 / 0.08);
+  --sv-line-strong: rgb(28 29 31 / 0.16);
 
   /* The one accent: calm blue-teal. Fill is the same in both themes (white text 5.4:1). */
   --sv-accent-fill: #2a7385;
-  --sv-accent: light-dark(#276e80, #8fd0dd); /* accent text and icons */
-  --sv-accent-soft: light-dark(
-    #e6f1f3,
-    rgb(124 199 214 / 0.14)
-  ); /* selection, highlights */
-  --sv-accent-line: light-dark(rgb(42 115 133 / 0.28), rgb(143 208 221 / 0.3));
+  --sv-accent: #276e80; /* accent text and icons */
+  --sv-accent-soft: #e6f1f3; /* selection, highlights */
+  --sv-accent-line: rgb(42 115 133 / 0.28);
 
   /* Status: only for status. Soft tints carry it; the ink is for the words. */
-  --sv-success: light-dark(#347b5a, #7cc9a0);
-  --sv-success-soft: light-dark(#e9f4ee, rgb(124 201 160 / 0.13));
-  --sv-warning: light-dark(#93600f, #e6b566);
-  --sv-warning-soft: light-dark(#fbf2e1, rgb(230 181 102 / 0.13));
-  --sv-danger: light-dark(#ae433d, #f0928b);
-  --sv-danger-soft: light-dark(#fbecea, rgb(240 146 139 / 0.13));
+  --sv-success: #347b5a;
+  --sv-success-soft: #e9f4ee;
+  --sv-warning: #93600f;
+  --sv-warning-soft: #fbf2e1;
+  --sv-danger: #ae433d;
+  --sv-danger-soft: #fbecea;
 
   /* Depth: hairline + a soft lift, never a hard border. */
-  --sv-shadow-color: light-dark(rgb(28 29 31 / 0.06), rgb(0 0 0 / 0.35));
+  --sv-shadow-color: rgb(28 29 31 / 0.06);
   --sv-shadow-card:
     0 0 0 1px var(--sv-line), 0 1px 2px var(--sv-shadow-color),
     0 12px 32px -16px var(--sv-shadow-color);
@@ -103,10 +96,67 @@
   --sidebar-border: var(--sv-line);
   --sidebar-ring: var(--sv-accent-line);
   --chart-1: var(--sv-accent-fill);
-  --chart-2: light-dark(#7fb8c4, #4f97a6);
-  --chart-3: light-dark(#b9d8de, #2f6774);
+  --chart-2: #7fb8c4;
+  --chart-3: #b9d8de;
   --chart-4: var(--sv-success);
   --chart-5: var(--sv-ink-3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sv-canvas: #131415;
+    --sv-surface: #1c1d1f;
+    --sv-raised: #232527;
+    --sv-surface-2: #2a2c2f;
+    --sv-surface-3: #33363a;
+    --sv-ink: #ececea;
+    --sv-ink-2: #a9acb0;
+    --sv-ink-3: #8c9096;
+    --sv-line: rgb(255 255 255 / 0.08);
+    --sv-line-strong: rgb(255 255 255 / 0.16);
+    --sv-accent: #8fd0dd;
+    --sv-accent-soft: rgb(124 199 214 / 0.14);
+    --sv-accent-line: rgb(143 208 221 / 0.3);
+    --sv-success: #7cc9a0;
+    --sv-success-soft: rgb(124 201 160 / 0.13);
+    --sv-warning: #e6b566;
+    --sv-warning-soft: rgb(230 181 102 / 0.13);
+    --sv-danger: #f0928b;
+    --sv-danger-soft: rgb(240 146 139 / 0.13);
+    --sv-shadow-color: rgb(0 0 0 / 0.35);
+    --chart-2: #4f97a6;
+    --chart-3: #2f6774;
+  }
+}
+:root[data-theme="dark"] {
+  --sv-canvas: #131415;
+  --sv-surface: #1c1d1f;
+  --sv-raised: #232527;
+  --sv-surface-2: #2a2c2f;
+  --sv-surface-3: #33363a;
+  --sv-ink: #ececea;
+  --sv-ink-2: #a9acb0;
+  --sv-ink-3: #8c9096;
+  --sv-line: rgb(255 255 255 / 0.08);
+  --sv-line-strong: rgb(255 255 255 / 0.16);
+  --sv-accent: #8fd0dd;
+  --sv-accent-soft: rgb(124 199 214 / 0.14);
+  --sv-accent-line: rgb(143 208 221 / 0.3);
+  --sv-success: #7cc9a0;
+  --sv-success-soft: rgb(124 201 160 / 0.13);
+  --sv-warning: #e6b566;
+  --sv-warning-soft: rgb(230 181 102 / 0.13);
+  --sv-danger: #f0928b;
+  --sv-danger-soft: rgb(240 146 139 / 0.13);
+  --sv-shadow-color: rgb(0 0 0 / 0.35);
+  --chart-2: #4f97a6;
+  --chart-3: #2f6774;
+}
+
+/* One focus ring for everything: solid accent, 2px, offset (≥3:1 on every surface). */
+:where(:focus-visible) {
+  outline: 2px solid var(--sv-accent);
+  outline-offset: 2px;
 }
 
 /* Range inputs: a soft track and a white knob, like the macOS 27 slider. */
