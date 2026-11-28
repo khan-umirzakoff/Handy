@@ -953,6 +953,7 @@ impl TranscriptionManager {
 
     /// Emit a working-phase event to the streaming overlay (spinner + label).
     pub fn emit_stream_working(&self, kind: StreamWorkKind) {
+        crate::pill_sidecar::send(serde_json::json!({ "t": "stream_phase", "phase": "working" }));
         let _ = StreamPhaseEvent {
             phase: StreamPhase::Working,
             kind: Some(kind),

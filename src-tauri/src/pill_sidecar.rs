@@ -3,28 +3,42 @@
 //! events as newline-delimited JSON on its stdin, and acts on the requests it writes to stdout.
 //!
 //! Without the binary, or with `SHIVIR_WEB_PILL=1`, the webview overlay stays in charge. If the
-//! sidecar keeps dying it is restarted at most `MAX_RESTARTS` times a minute, then the webview
-//! overlay takes over for the rest of the session.
+//! sidecar keeps dying, or doesn't answer `ready` in time, it is restarted at most `MAX_RESTARTS`
+//! times a minute, then the webview overlay takes over for the rest of the session.
+//!
+//! Nothing here blocks the caller: messages go through a bounded queue to a writer thread (a full
+//! queue drops the message), and the pill's requests are read on one thread and acted on in
+//! another, so its stdout always drains.
 
 use crate::settings;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 
 /// The protocol version this side speaks (`hello.version`).
-const PROTOCOL_VERSION: u32 = 1;
+const PROTOCOL_VERSION: u64 = 1;
 const MAX_RESTARTS: usize = 3;
 const RESTART_WINDOW: Duration = Duration::from_secs(60);
+/// How long a new sidecar has to say `ready`.
+const READY_DEADLINE: Duration = Duration::from_secs(5);
+/// Messages waiting for the writer thread; levels arrive every 150 ms, so this is seconds.
+const QUEUE_LEN: usize = 256;
 
 static ACTIVE: AtomicBool = AtomicBool::new(false);
-static STDIN: Mutex<Option<ChildStdin>> = Mutex::new(None);
+static QUEUE: Mutex<Option<SyncSender<String>>> = Mutex::new(None);
 static CHILD: Mutex<Option<Child>> = Mutex::new(None);
 static RESTARTS: Mutex<Vec<Instant>> = Mutex::new(Vec::new());
+/// Bumped per spawn; `READY` holds the generation that answered.
+static GENERATION: AtomicU64 = AtomicU64::new(0);
+static READY: AtomicU64 = AtomicU64::new(0);
+/// The open card's payload (`notice` or `paste_recovery`), replayed to a restarted sidecar.
+static CARD: Mutex<Option<Value>> = Mutex::new(None);
 
 /// Whether the native pill is drawing the overlay right now.
 pub fn is_active() -> bool {
@@ -82,10 +96,24 @@ fn spawn(app: &AppHandle, path: PathBuf) -> bool {
         (child.stdin.take(), child.stdout.take(), child.stderr.take())
     else {
         let _ = child.kill();
+        let _ = child.wait();
         return false;
     };
-    *STDIN.lock().unwrap_or_else(|e| e.into_inner()) = Some(stdin);
+    let generation = GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
     *CHILD.lock().unwrap_or_else(|e| e.into_inner()) = Some(child);
+
+    // Writer: the only owner of stdin. Messages sent before `ready` wait in the pipe.
+    let (tx, rx) = mpsc::sync_channel::<String>(QUEUE_LEN);
+    *QUEUE.lock().unwrap_or_else(|e| e.into_inner()) = Some(tx);
+    std::thread::spawn(move || {
+        let mut stdin: ChildStdin = stdin;
+        for line in rx {
+            if let Err(error) = stdin.write_all(line.as_bytes()).and_then(|_| stdin.flush()) {
+                log::warn!("Native pill stdin closed: {error}");
+                break;
+            }
+        }
+    });
     ACTIVE.store(true, Ordering::Release);
     log::info!("Native pill started: {}", path.display());
 
@@ -95,23 +123,55 @@ fn spawn(app: &AppHandle, path: PathBuf) -> bool {
         }
     });
 
-    let app = app.clone();
+    // Reader: drains stdout and hands requests to the dispatcher; exits when the pill does.
+    let (requests, incoming) = mpsc::channel::<Value>();
+    let dispatcher_app = app.clone();
+    std::thread::spawn(move || {
+        for message in incoming {
+            dispatch(&dispatcher_app, generation, &message);
+        }
+    });
+    let reader_app = app.clone();
+    let reader_path = path.clone();
     std::thread::spawn(move || {
         for line in BufReader::new(stdout).lines().map_while(Result::ok) {
             match serde_json::from_str::<Value>(&line) {
-                Ok(message) => dispatch(&app, &message),
-                Err(error) => log::warn!("Native pill sent a bad line ({error}): {line}"),
+                Ok(message) => {
+                    let _ = requests.send(message);
+                }
+                Err(error) => log::warn!("Native pill sent a bad line ({error})"),
             }
         }
-        on_exit(&app, path);
+        drop(requests);
+        on_exit(&reader_app, generation, reader_path);
+    });
+
+    // A sidecar that never says `ready` is treated as dead.
+    std::thread::spawn(move || {
+        std::thread::sleep(READY_DEADLINE);
+        if GENERATION.load(Ordering::Acquire) == generation
+            && READY.load(Ordering::Acquire) != generation
+        {
+            log::warn!("Native pill did not answer `ready` in time; stopping it");
+            kill_current();
+        }
     });
     true
 }
 
-/// The sidecar's stdout closed: it exited or crashed.
-fn on_exit(app: &AppHandle, path: PathBuf) {
+fn kill_current() {
+    if let Some(child) = CHILD.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        let _ = child.kill();
+    }
+}
+
+/// The sidecar's stdout closed: it exited, crashed or was stopped.
+fn on_exit(app: &AppHandle, generation: u64, path: PathBuf) {
+    if GENERATION.load(Ordering::Acquire) != generation {
+        return; // an older sidecar; a newer one already took over
+    }
     ACTIVE.store(false, Ordering::Release);
-    *STDIN.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    *QUEUE.lock().unwrap_or_else(|e| e.into_inner()) = None;
     if let Some(mut child) = CHILD.lock().unwrap_or_else(|e| e.into_inner()).take() {
         let status = child.wait();
         log::warn!("Native pill exited: {status:?}");
@@ -134,18 +194,36 @@ fn on_exit(app: &AppHandle, path: PathBuf) {
     });
 }
 
-/// Sends one message to the sidecar. A no-op while it is not running.
+/// Queues one message for the sidecar. Never blocks: a no-op while it is not running, and a full
+/// queue (a stalled sidecar) drops the message.
 pub fn send(message: Value) {
     if !is_active() {
         return;
     }
-    let mut guard = STDIN.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(stdin) = guard.as_mut() {
-        let mut line = message.to_string();
-        line.push('\n');
-        if let Err(error) = stdin.write_all(line.as_bytes()).and_then(|_| stdin.flush()) {
-            log::warn!("Native pill stdin closed: {error}");
+    remember_card(&message);
+    let mut line = message.to_string();
+    line.push('\n');
+    if let Some(queue) = QUEUE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        match queue.try_send(line) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => log::warn!("Native pill queue full; message dropped"),
+            Err(TrySendError::Disconnected(_)) => {}
         }
+    }
+}
+
+/// Keeps the open card's payload so a restarted sidecar can show it again.
+fn remember_card(message: &Value) {
+    let mut card = CARD.lock().unwrap_or_else(|e| e.into_inner());
+    match message.get("t").and_then(Value::as_str) {
+        Some("notice") | Some("paste_recovery") => *card = Some(message.clone()),
+        Some("state") => {
+            let state = message.get("state").and_then(Value::as_str);
+            if !matches!(state, Some("notice") | Some("paste-recovery")) {
+                *card = None;
+            }
+        }
+        _ => {}
     }
 }
 
@@ -176,11 +254,24 @@ fn hello(app: &AppHandle) -> Value {
     })
 }
 
-fn dispatch(app: &AppHandle, message: &Value) {
+fn dispatch(app: &AppHandle, generation: u64, message: &Value) {
     match message.get("t").and_then(Value::as_str) {
         Some("ready") => {
+            let version = message.get("version").and_then(Value::as_u64);
+            if version != Some(PROTOCOL_VERSION) {
+                log::error!("Native pill speaks protocol {version:?}, we speak {PROTOCOL_VERSION}");
+                kill_current();
+                return;
+            }
+            READY.store(generation, Ordering::Release);
             send(hello(app));
-            send(json!({ "t": "state", "state": crate::overlay::current_state_name() }));
+            let state = crate::overlay::current_state_name();
+            let card = CARD.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            send(json!({ "t": "state", "state": state }));
+            // A restart while a card was open: show it again.
+            if let Some(card) = card.filter(|_| matches!(state, "notice" | "paste-recovery")) {
+                send(card);
+            }
         }
         Some("toggle_dictation") => crate::overlay::toggle_overlay_dictation(app.clone()),
         Some("cancel") => crate::utils::cancel_current_operation(app),
@@ -229,5 +320,16 @@ mod tests {
         for off in ["", "0", "false", "No", "off"] {
             assert!(!is_truthy(off), "{off}");
         }
+    }
+
+    #[test]
+    fn the_open_card_is_kept_until_another_state_shows() {
+        let notice = json!({ "t": "notice", "code": "micMissing" });
+        remember_card(&notice);
+        remember_card(&json!({ "t": "state", "state": "notice" }));
+        remember_card(&json!({ "t": "level", "level": 0.2 }));
+        assert_eq!(*CARD.lock().unwrap(), Some(notice));
+        remember_card(&json!({ "t": "state", "state": "resting" }));
+        assert_eq!(*CARD.lock().unwrap(), None);
     }
 }
