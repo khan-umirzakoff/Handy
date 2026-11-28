@@ -243,6 +243,11 @@ fn overlay_state_from_code(code: u64) -> &'static str {
     }
 }
 
+/// The state the overlay last showed, for the native pill's first frame.
+pub fn current_state_name() -> &'static str {
+    current_overlay_state()
+}
+
 fn current_overlay_state() -> &'static str {
     overlay_state_from_code(CURRENT_OVERLAY_STATE.load(Ordering::Relaxed))
 }
@@ -759,6 +764,11 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
 fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
     OVERLAY_SHOW_GENERATION.fetch_add(1, Ordering::SeqCst);
     CURRENT_OVERLAY_STATE.store(overlay_state_code(state), Ordering::Relaxed);
+    // The native pill owns its window, geometry and placement.
+    if crate::pill_sidecar::is_active() {
+        crate::pill_sidecar::send(serde_json::json!({ "t": "state", "state": state }));
+        return;
+    }
     let position = settings::get_settings(app_handle).overlay_position;
     let (width, height) = stage_size(app_handle, position);
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
@@ -983,7 +993,9 @@ pub fn show_paste_recovery_overlay(app_handle: &AppHandle, text: String) {
     }
 
     show_overlay_state(app_handle, "paste-recovery");
-    if let Some(window) = app_handle.get_webview_window("recording_overlay") {
+    if crate::pill_sidecar::is_active() {
+        crate::pill_sidecar::send(serde_json::json!({ "t": "paste_recovery", "text": text }));
+    } else if let Some(window) = app_handle.get_webview_window("recording_overlay") {
         let _ = window.emit("paste-recovery", text);
     }
 }
@@ -1018,7 +1030,11 @@ pub fn emit_recording_ready(app_handle: &AppHandle) {
     // Queued on the main thread like show-overlay, so it cannot overtake it.
     let handle = app_handle.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        let _ = handle.emit_to("recording_overlay", "recording-ready", ());
+        if crate::pill_sidecar::is_active() {
+            crate::pill_sidecar::send(serde_json::json!({ "t": "recording_ready" }));
+        } else {
+            let _ = handle.emit_to("recording_overlay", "recording-ready", ());
+        }
     });
 }
 
@@ -1033,7 +1049,15 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
     let handle = app_handle.clone();
     let notice = notice.clone();
     let _ = app_handle.run_on_main_thread(move || {
-        let _ = handle.emit_to("recording_overlay", "overlay-notice", notice);
+        if crate::pill_sidecar::is_active() {
+            let mut message = serde_json::to_value(&notice).unwrap_or_default();
+            if let Some(fields) = message.as_object_mut() {
+                fields.insert("t".into(), "notice".into());
+            }
+            crate::pill_sidecar::send(message);
+        } else {
+            let _ = handle.emit_to("recording_overlay", "overlay-notice", notice);
+        }
         show_overlay_state_on_main(&handle, "notice");
         let generation = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
         OVERLAY_NOTICE_GENERATION.store(generation, Ordering::SeqCst);
@@ -1088,6 +1112,17 @@ pub fn promote_to_hands_free(app_handle: &AppHandle) {
     }
 }
 
+/// The settings window's "Show me" and first-run hint: the bar shows how it can be dragged.
+#[tauri::command]
+#[specta::specta]
+pub fn show_bar_move_hint(app: AppHandle) {
+    if crate::pill_sidecar::is_active() {
+        crate::pill_sidecar::send(serde_json::json!({ "t": "move_hint" }));
+    } else {
+        let _ = app.emit_to("recording_overlay", "overlay-move-hint", ());
+    }
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn dismiss_overlay_card(app: AppHandle) {
@@ -1098,6 +1133,11 @@ pub fn dismiss_overlay_card(app: AppHandle) {
 }
 
 fn update_overlay_position_on_main(app_handle: &AppHandle) {
+    if crate::pill_sidecar::is_active() {
+        let edge = settings::get_settings(app_handle).overlay_position;
+        crate::pill_sidecar::send(serde_json::json!({ "t": "edge", "edge": edge }));
+        return;
+    }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         #[cfg(target_os = "linux")]
         {
@@ -1128,6 +1168,10 @@ fn update_overlay_position_on_main(app_handle: &AppHandle) {
 }
 
 fn hide_overlay_window(app_handle: &AppHandle) {
+    if crate::pill_sidecar::is_active() {
+        crate::pill_sidecar::send(serde_json::json!({ "t": "hide" }));
+        return;
+    }
     if let Some(overlay_window) = app_handle.get_webview_window("recording_overlay") {
         let _ = overlay_window.emit("hide-overlay", ());
         let _ = overlay_window.hide();
@@ -1186,6 +1230,12 @@ pub fn emit_levels(app_handle: &AppHandle, level: f32, speech: bool) {
     // `emit_to` with the overlay's window label produces a single
     // eval_script call per callback, cutting the per-callback WebKit
     // dispatch work in half.
+    if crate::pill_sidecar::is_active() {
+        crate::pill_sidecar::send(
+            serde_json::json!({ "t": "level", "level": level, "speech": speech }),
+        );
+        return;
+    }
     let _ = app_handle.emit_to("recording_overlay", "mic-level", MicLevel { level, speech });
 }
 

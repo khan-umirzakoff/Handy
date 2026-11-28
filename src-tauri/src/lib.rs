@@ -21,6 +21,7 @@ mod model_profiles;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod pill_sidecar;
 pub mod portable;
 mod secure_input;
 mod settings;
@@ -481,7 +482,11 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     autostart::apply_autostart(app_handle, settings.autostart_enabled);
 
     // Create the recording overlay window (hidden by default)
-    utils::create_recording_overlay(app_handle);
+    // The native GPUI pill when its sidecar is present (research/pill-gpui-spec.md),
+    // else the webview overlay.
+    if !pill_sidecar::start(app_handle) {
+        utils::create_recording_overlay(app_handle);
+    }
 }
 
 #[tauri::command]
@@ -788,6 +793,7 @@ pub fn run(cli_args: CliArgs) {
             overlay::finish_overlay_drag,
             overlay::toggle_overlay_dictation,
             overlay::dismiss_overlay_card,
+            overlay::show_bar_move_hint,
             overlay::report_bar_catch_rects,
             shortcut::change_debug_mode_setting,
             shortcut::change_word_correction_threshold_setting,

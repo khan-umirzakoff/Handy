@@ -159,6 +159,12 @@ async dismissOverlayCard() : Promise<void> {
     await TAURI_INVOKE("dismiss_overlay_card");
 },
 /**
+ * The settings window's "Show me" and first-run hint: the bar shows how it can be dragged.
+ */
+async showBarMoveHint() : Promise<void> {
+    await TAURI_INVOKE("show_bar_move_hint");
+},
+/**
  * The renderer reports its interactive rectangles whenever they change.
  */
 async reportBarCatchRects(rects: CatchRect[]) : Promise<void> {

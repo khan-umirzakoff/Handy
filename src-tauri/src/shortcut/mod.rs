@@ -252,6 +252,13 @@ pub fn change_binding(
         });
     }
 
+    // The pill's "Dictate" tip shows the dictation key.
+    if id == "transcribe" {
+        crate::pill_sidecar::send_settings(
+            serde_json::json!({ "hotkey": updated_binding.current_binding }),
+        );
+    }
+
     // Update the binding in the settings
     settings.bindings.insert(id, updated_binding.clone());
 
@@ -664,6 +671,7 @@ pub fn change_theme_setting(app: AppHandle, theme: String) -> Result<(), String>
     // Notify other webviews (the recording overlay) so they re-apply the palette
     // live — they set `data-theme` on their own document and can't see this one.
     let _ = app.emit("theme-changed", parsed);
+    crate::pill_sidecar::send_settings(serde_json::json!({ "theme": parsed }));
     Ok(())
 }
 
@@ -783,6 +791,7 @@ pub fn change_overlay_style_setting(app: AppHandle, style: String) -> Result<(),
     // Keep the cached overlay-enabled flag in sync so emit_levels stops (or
     // resumes) emitting on the next audio callback.
     crate::overlay::update_overlay_enabled_cache(parsed != OverlayStyle::None);
+    crate::pill_sidecar::send_settings(serde_json::json!({ "style": parsed }));
 
     // Apply visibility immediately. Enabled styles show the persistent resting
     // bar; None is the only state that hides the native window.
@@ -1491,6 +1500,7 @@ pub fn change_app_language_setting(app: AppHandle, language: String) -> Result<(
 
     // Refresh the tray menu with the new language
     tray::update_tray_menu(&app);
+    crate::pill_sidecar::send_settings(serde_json::json!({ "locale": language }));
 
     Ok(())
 }
