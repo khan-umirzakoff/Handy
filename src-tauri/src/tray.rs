@@ -175,7 +175,11 @@ pub fn get_current_theme(app: &AppHandle) -> AppTheme {
         }
 
         // On other platforms, map system theme to our app theme
-        if let Some(main_window) = app.get_webview_window("main") {
+        // The settings window only exists while open; the overlay window always does.
+        if let Some(main_window) = app
+            .get_webview_window("main")
+            .or_else(|| app.get_webview_window("recording_overlay"))
+        {
             match main_window.theme().unwrap_or(Theme::Dark) {
                 Theme::Light => AppTheme::Light,
                 Theme::Dark => AppTheme::Dark,
