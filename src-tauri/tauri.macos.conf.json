@@ -1,0 +1,9 @@
+{
+  "build": {
+    "beforeDevCommand": "bash scripts/build-pill.sh && bun run dev",
+    "beforeBuildCommand": "bash scripts/build-pill.sh && bun run build"
+  },
+  "bundle": {
+    "externalBin": ["binaries/shivir-pill"]
+  }
+}

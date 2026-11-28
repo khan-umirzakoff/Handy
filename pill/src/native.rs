@@ -311,7 +311,6 @@ fn never_key(window: &NSWindow) {
             None => break,
         }
     }
-    eprintln!("never-key: {:?}", class.name());
     for selector in [sel!(canBecomeKeyWindow), sel!(canBecomeMainWindow)] {
         if let Some(method) = class.instance_method(selector) {
             // SAFETY: both selectors take no arguments and return BOOL, as `no` does.
