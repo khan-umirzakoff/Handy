@@ -1,0 +1,42 @@
+[package]
+name = "shivir-pill"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Shivir's recording pill: a native GPUI sidecar driven over NDJSON stdio"
+
+[[bin]]
+name = "shivir-pill"
+path = "src/main.rs"
+
+[dependencies]
+# The pill draws its own chrome, so the component library and its assets stay out.
+gpui-kit = { version = "=0.11.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+raw-window-handle = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+block2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }
+objc2-app-kit = { version = "0.3", features = [
+  "block2",
+  "NSApplication",
+  "NSEvent",
+  "NSGraphics",
+  "NSResponder",
+  "NSScreen",
+  "NSView",
+  "NSWindow",
+  "NSWorkspace",
+] }
+
+[features]
+default = ["capture"]
+# Headless PNG capture (`--capture <dir>`) needs GPUI's test-support renderer path.
+capture = ["gpui-kit/test-support"]
+
+[profile.release]
+debug = false
