@@ -1793,6 +1793,34 @@ mod tests {
     }
 
     #[test]
+    fn a_restarted_pill_gets_its_card_back_from_the_replay() {
+        // After `ready` the parent replays hello, the state, then the open card.
+        for (card_state, card) in [
+            (
+                "paste-recovery",
+                In::PasteRecovery {
+                    text: "matn".into(),
+                },
+            ),
+            (
+                "notice",
+                In::Notice {
+                    code: "PasteFailed".into(),
+                    detail: None,
+                },
+            ),
+        ] {
+            let (mut m, t0) = model();
+            state(&mut m, t0, card_state);
+            m.handle(t0, card);
+            assert_eq!(m.stage, Stage::Preparing, "{card_state}");
+            m.toast_size = Some((300.0, 60.0));
+            m.tick(at(t0, 500));
+            assert_eq!(m.stage, Stage::Visible, "{card_state}");
+        }
+    }
+
+    #[test]
     fn hidden_until_hello_then_placed_before_shown() {
         let mut m = Model::new();
         assert!(m.catch_rects().is_empty());

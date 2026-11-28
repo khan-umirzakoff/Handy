@@ -39,8 +39,14 @@ Flow's bar has no light or dark variant, so the backdrop is what changes). Strin
 
 ## Protocol (version 1)
 
-One JSON object per line, type in `t`. Unknown types are logged and ignored; a bad line is
-logged (type only, never its text) and answered with a `log` message. EOF on stdin quits.
+One JSON object per line, type in `t`. Unknown types are logged and ignored; a bad line
+(including invalid UTF-8) is logged (type only, never its text), answered with a `log` message
+and skipped. A line longer than 1 MB is dropped up to its newline, and reading resumes. When
+stdin ends for any reason (EOF, a read error, the reader thread panicking) the pill quits at
+once, without working through queued input.
+
+After `ready` the parent replays `hello`, then `state`, then the open card's `notice` or
+`paste_recovery`; a card state keeps the card, so a restarted pill shows it again.
 
 Parent → pill: `hello` {`version`, `edge`, `style`, `theme`, `locale`, `hotkey`, `onboarded`},
 `state` {`state`: `resting` · `recording-ptt` · `recording-toggle` · `streaming` · `transcribing` ·
@@ -85,10 +91,18 @@ The window is GPUI `WindowKind::PopUp` (an NSPanel with `NonactivatingPanel`), t
   (Dock and menu bar subtracted). Stage 512×614 bottom-centred, 490×min(1144, work height) on a
   side. Drag and hint grow the window to the screen's `frame` and pass the work-area insets.
   Cocoa points are per screen already, so mixed DPI needs nothing else.
-- **Click-through:** a poll every 16 ms (50 ms while the cursor is over 200 pt from the pill and
-  nothing is open) compares the cursor with the catch rects: the hot area (+12 while ready), the
-  open card, or the whole window while armed, dragging or hinting. It toggles
-  `setIgnoresMouseEvents` and is the only source of hover, tips and pressed-button state.
+- **Click-through:** a hit test compares the cursor with the catch rects: the hot area (+12 while
+  ready), the open card, or the whole window while armed, dragging or hinting. It toggles
+  `setIgnoresMouseEvents` and is the only source of hover and tips. It runs on every model
+  change, after every window move, on pointer moves (a global mouse-moved monitor for moves AppKit
+  sends elsewhere, which needs no permission, and GPUI's own moves over the window), every 16 ms
+  while pressed or dragging (a release off the window, Esc), and every 500 ms as a fallback. If
+  the monitor cannot be installed it polls instead (16 ms near the pill, 50 ms far). Hidden: no
+  monitor, no polling.
+- **Window moves outside GPUI updates:** `setFrame:display:` calls GPUI's resize callback
+  synchronously, and GPUI drops it while the app is borrowed. Placement, full-display growth and
+  show/hide are queued and run in a foreground task between updates; their results (size, insets,
+  cursor) are applied in the next update, followed by a hit test.
 - **Esc during a drag:** a global key-down monitor installed for the drag only, plus a
   `CGEventSourceKeyState` check in the same poll in case the monitor lacks input-monitoring trust.
 - **Reduced motion:** `NSWorkspace.accessibilityDisplayShouldReduceMotion`, read at start and
@@ -109,7 +123,8 @@ The window is GPUI `WindowKind::PopUp` (an NSPanel with `NonactivatingPanel`), t
 - **No CSS mask:** the hint's dim layer is one even-odd path, the display rect plus the 180 pt
   circle.
 - **No offscreen measurement:** toast sizes come from the text system (`shape_line`,
-  `shape_text` with the card's wrap widths).
+  `shape_text` with the card's wrap widths). Only the first 1000 characters of a card's text are
+  shaped or drawn; Copy writes all of it.
 - **No hover while ignoring mouse events:** hover is computed from the 16 ms poll.
 - **No window-level mouse capture API needed:** a canvas registers window mouse listeners; AppKit
   keeps sending drags and the release to the window that took the press.

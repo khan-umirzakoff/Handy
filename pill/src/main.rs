@@ -18,6 +18,7 @@ mod capture;
 use std::{thread, time::Duration};
 
 use futures::channel::mpsc::{UnboundedSender, unbounded};
+use futures::channel::oneshot;
 use gpui_kit::{
     AppContext as _, Bounds, WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions,
     WindowingRequest, point, px, size,
@@ -37,10 +38,12 @@ fn main() {
         panic!("--capture {dir} needs the `capture` feature (on by default)");
     }
     let (tx, rx) = unbounded();
+    // Dropped when the input source ends, which quits the app.
+    let (closed_tx, closed_rx) = oneshot::channel();
     if args.iter().any(|a| a == "--demo") {
-        spawn_demo(tx);
+        spawn_demo(tx, closed_tx);
     } else {
-        io::spawn_stdin_reader(tx);
+        io::spawn_stdin_reader(tx, closed_tx);
     }
 
     // `Headless` is macOS's Accessory policy: no Dock icon, no menu bar. The
@@ -73,7 +76,7 @@ fn main() {
             let opened = cx.open_window(options, |window, cx| {
                 cx.new(|cx| {
                     let mut pill = Pill::new(Model::new());
-                    pill.start(rx, window, cx);
+                    pill.start(rx, closed_rx, window, cx);
                     pill
                 })
             });
@@ -85,8 +88,9 @@ fn main() {
 }
 
 /// A scripted loop with no parent (`--demo`).
-fn spawn_demo(tx: UnboundedSender<In>) {
+fn spawn_demo(tx: UnboundedSender<In>, closed: oneshot::Sender<()>) {
     thread::spawn(move || {
+        let _closed = closed;
         let send = |msg: In| tx.unbounded_send(msg).is_ok();
         let state = |s: &str| In::State { state: s.into() };
         let wait = |ms: u64| thread::sleep(Duration::from_millis(ms));

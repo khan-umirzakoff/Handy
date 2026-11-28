@@ -1,7 +1,10 @@
 //! The macOS window rules GPUI does not offer, through AppKit directly.
 //! Everything here runs on the main thread (GPUI's foreground executor).
 
+use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
+
+use futures::channel::mpsc::UnboundedSender;
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool, Sel};
@@ -21,16 +24,29 @@ const STATUS_WINDOW_LEVEL: isize = 25;
 const KEY_ESCAPE: u16 = 53;
 
 static ESCAPE_PRESSED: AtomicBool = AtomicBool::new(false);
+/// A pointer move was seen and the hit test has not run since.
+static POINTER_MOVED: AtomicBool = AtomicBool::new(false);
 
-pub struct Panel {
+/// The pill's window. Move or show it only outside a GPUI update: AppKit
+/// calls GPUI's resize callback synchronously, and GPUI drops that update
+/// while the app is borrowed, leaving the old viewport.
+#[derive(Clone)]
+pub struct Frame {
     window: Retained<NSWindow>,
     mtm: MainThreadMarker,
+}
+
+pub struct Panel {
+    pub frame: Frame,
     escape_monitor: Option<Retained<AnyObject>>,
+    pointer_monitor: Option<Retained<AnyObject>>,
+    wake: UnboundedSender<()>,
 }
 
 impl Panel {
     /// The NSPanel behind a GPUI `WindowKind::PopUp` window.
-    pub fn of(window: &gpui_kit::Window) -> Option<Panel> {
+    /// `wake` is signalled on pointer moves while [`Self::watch_pointer`] is on.
+    pub fn of(window: &gpui_kit::Window, wake: UnboundedSender<()>) -> Option<Panel> {
         let mtm = MainThreadMarker::new()?;
         let RawWindowHandle::AppKit(handle) = HasWindowHandle::window_handle(window).ok()?.as_raw()
         else {
@@ -40,15 +56,16 @@ impl Panel {
         let view = unsafe { &*handle.ns_view.as_ptr().cast::<NSView>() };
         let window = view.window()?;
         Some(Panel {
-            window,
-            mtm,
+            frame: Frame { window, mtm },
             escape_monitor: None,
+            pointer_monitor: None,
+            wake,
         })
     }
 
     /// The pill's window rules (research/pill-gpui-spec.md, "Never take focus").
     pub fn configure(&self) {
-        let w = &self.window;
+        let w = &self.frame.window;
         never_key(w);
         // GPUI makes an untitled PopUp `Titled | FullSizeContentView`; the
         // pill has no frame at all. NonactivatingPanel stays from creation.
@@ -67,6 +84,37 @@ impl Panel {
         w.setIgnoresMouseEvents(true);
     }
 
+    /// Wakes the hit test on every pointer move AppKit sends elsewhere (a
+    /// window that ignores the mouse gets no events), so a quick approach is
+    /// caught before its click. Mouse monitors need no permission. Returns
+    /// whether the monitor is on.
+    pub fn watch_pointer(&mut self, on: bool) -> bool {
+        if let Some(monitor) = self.pointer_monitor.take() {
+            // SAFETY: the monitor came from addGlobalMonitorForEventsMatchingMask.
+            unsafe { NSEvent::removeMonitor(&monitor) };
+        }
+        if on {
+            let wake = self.wake.clone();
+            let handler = block2::RcBlock::new(move |_: NonNull<NSEvent>| {
+                if !POINTER_MOVED.swap(true, Ordering::AcqRel) {
+                    let _ = wake.unbounded_send(());
+                }
+            });
+            self.pointer_monitor = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
+                NSEventMask::MouseMoved | NSEventMask::LeftMouseDragged,
+                &handler,
+            );
+        }
+        self.pointer_monitor.is_some()
+    }
+
+    /// Runs the hit test now (a show, a placement).
+    pub fn wake(&self) {
+        let _ = self.wake.unbounded_send(());
+    }
+}
+
+impl Frame {
     /// The screen under the cursor: (frame, visible frame) in Cocoa points.
     fn cursor_screen(&self) -> Option<(NSRect, NSRect)> {
         let mouse = NSEvent::mouseLocation();
@@ -143,7 +191,9 @@ impl Panel {
             self.window.orderOut(None);
         }
     }
+}
 
+impl Panel {
     /// A key monitor for Esc that exists only while a drag runs. Global key
     /// monitors need the app's input-monitoring trust; `escape_down` covers
     /// the case where that is missing.
@@ -154,7 +204,7 @@ impl Panel {
         }
         ESCAPE_PRESSED.store(false, Ordering::Relaxed);
         if on {
-            let handler = block2::RcBlock::new(|event: std::ptr::NonNull<NSEvent>| {
+            let handler = block2::RcBlock::new(|event: NonNull<NSEvent>| {
                 // SAFETY: AppKit passes a live key-down event.
                 if unsafe { event.as_ref() }.keyCode() == KEY_ESCAPE {
                     ESCAPE_PRESSED.store(true, Ordering::Relaxed);
@@ -171,7 +221,13 @@ impl Panel {
 impl Drop for Panel {
     fn drop(&mut self) {
         self.escape_monitor(false);
+        self.watch_pointer(false);
     }
+}
+
+/// The hit test ran: the next pointer move wakes it again.
+pub fn pointer_seen() {
+    POINTER_MOVED.store(false, Ordering::Release);
 }
 
 /// Whether Esc was pressed since the drag began (monitor), or is down now.

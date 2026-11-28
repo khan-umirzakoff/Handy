@@ -137,12 +137,12 @@ pub enum Out {
 
 /// Parses one stdin line. `Ok(None)` for a blank line; an error for bad JSON
 /// or a known type with bad fields (the caller logs and goes on).
-pub fn parse_line(line: &str) -> Result<Option<In>, serde_json::Error> {
-    let line = line.trim();
-    if line.is_empty() {
+/// Bytes, not `str`: invalid UTF-8 is a bad line to skip, not the end of input.
+pub fn parse_line(line: &[u8]) -> Result<Option<In>, serde_json::Error> {
+    if line.trim_ascii().is_empty() {
         return Ok(None);
     }
-    serde_json::from_str(line).map(Some)
+    serde_json::from_slice(line).map(Some)
 }
 
 pub fn encode(out: &Out) -> String {
@@ -156,7 +156,7 @@ mod tests {
     use super::*;
 
     fn parse(line: &str) -> In {
-        parse_line(line).unwrap().unwrap()
+        parse_line(line.as_bytes()).unwrap().unwrap()
     }
 
     #[test]
@@ -234,10 +234,11 @@ mod tests {
 
     #[test]
     fn bad_lines_are_errors_and_blank_lines_are_skipped() {
-        assert!(parse_line("{not json").is_err());
-        assert!(parse_line(r#"{"t":"level"}"#).is_err());
-        assert!(parse_line(r#"{"no_type":1}"#).is_err());
-        assert_eq!(parse_line("   ").unwrap(), None);
+        assert!(parse_line(b"{not json").is_err());
+        assert!(parse_line(br#"{"t":"level"}"#).is_err());
+        assert!(parse_line(br#"{"no_type":1}"#).is_err());
+        assert!(parse_line(b"{\"t\":\"paste_recovery\",\"text\":\"\xff\"}").is_err());
+        assert_eq!(parse_line(b"   ").unwrap(), None);
     }
 
     #[test]

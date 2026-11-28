@@ -8,7 +8,8 @@ use std::f32::consts::{PI, TAU};
 use std::time::{Duration, Instant};
 
 use futures::StreamExt as _;
-use futures::channel::mpsc::UnboundedReceiver;
+use futures::channel::mpsc::{UnboundedReceiver, unbounded};
+use futures::channel::oneshot;
 use gpui_kit::base::animation::Lerp;
 use gpui_kit::base::{Easing, LinearStop, ReducedMotion, Transition, TransitionState};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -30,11 +31,36 @@ const FRAME_MS: f32 = 1000.0 / 60.0; // Flow's smoothing step: 0.85 kept per 60 
 const WAVE_GAIN: f32 = 5.0; // §5.3 dictation gain
 const BARS: usize = 10;
 const SPINNER_PERIOD: f32 = 1.1; // §5.5
+/// While pressed or dragging: the release can happen off the window, and
+/// Esc has no event of its own.
 const HOVER_POLL_NEAR: Duration = Duration::from_millis(16);
-/// Far from the pill a slower poll is enough: a cursor at 2000 px/s still
-/// gets a 16 ms sample before it crosses the last 200 px.
+/// Without the pointer monitor, far from the pill: a cursor at 2000 px/s
+/// still gets a 16 ms sample before it crosses the last 200 px.
 const HOVER_POLL_FAR: Duration = Duration::from_millis(50);
 const NEAR: f32 = 200.0;
+/// With the pointer monitor waking the hit test on every move, a slow
+/// safety poll in case it stays silent.
+const HOVER_POLL_IDLE: Duration = Duration::from_millis(500);
+/// The cards shape at most this much text; Copy keeps all of it.
+const PREVIEW_CHARS: usize = 1000;
+
+/// A change to the native window, run between GPUI updates (never inside
+/// one): AppKit calls GPUI's resize callback synchronously from `setFrame`,
+/// and GPUI drops it while the app is borrowed, keeping the old viewport.
+#[cfg(target_os = "macos")]
+enum NativeOp {
+    Stage(Edge),
+    Full,
+    Show(bool),
+}
+
+/// What a [`NativeOp`] did, applied to the model inside the next update.
+#[cfg(target_os = "macos")]
+enum Placed {
+    Stage((f32, f32)),
+    Full((f32, f32), Insets, (f32, f32)),
+    Shown(bool),
+}
 
 /// A tooltip's text runs; `true` is a bold key.
 type TipText = Vec<(String, bool)>;
@@ -238,7 +264,12 @@ pub struct Pill {
     /// A backdrop for headless captures (the live window is transparent).
     pub backdrop: Option<Rgba>,
     accepting: bool,
-    polls: u32,
+    /// The pointer monitor is on, so moves wake the hit test.
+    watching: bool,
+    #[cfg(target_os = "macos")]
+    native_ops: std::collections::VecDeque<NativeOp>,
+    flushing: bool,
+    motion_checked: Option<Instant>,
     tick_at: Option<Instant>,
     tick_task: Option<Task<()>>,
 
@@ -274,7 +305,11 @@ impl Pill {
             panel: None,
             backdrop: None,
             accepting: false,
-            polls: 0,
+            watching: false,
+            #[cfg(target_os = "macos")]
+            native_ops: Default::default(),
+            flushing: false,
+            motion_checked: None,
             tick_at: None,
             tick_task: None,
             look: TransitionState::default(),
@@ -301,29 +336,43 @@ impl Pill {
     }
 
     /// Sets the level as if it had been smoothed already (captures).
+    #[cfg(feature = "capture")]
     pub fn set_level(&mut self, level: f32) {
         self.level = level;
         self.model.level_target = level;
     }
 
-    /// The live sidecar: native window rules, the input stream and the
-    /// hit-test loop.
+    /// The live sidecar: native window rules, the input stream, shutdown
+    /// and the hit test.
     pub fn start(
         &mut self,
         rx: UnboundedReceiver<In>,
+        closed: oneshot::Receiver<()>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let (wake_tx, mut wake_rx) = unbounded::<()>();
         #[cfg(target_os = "macos")]
         {
-            self.panel = Panel::of(window);
+            self.panel = Panel::of(window, wake_tx);
             match &self.panel {
                 Some(panel) => panel.configure(),
                 None => io::log("error", "no NSWindow behind the GPUI window"),
             }
             cx.set_reduce_motion(native::reduce_motion());
         }
+        #[cfg(not(target_os = "macos"))]
+        drop(wake_tx);
         let _ = window;
+
+        // The input source ended (EOF, a read error, a panic in the reader):
+        // quit now, whatever input is still queued.
+        cx.spawn(async move |_, cx| {
+            let _ = closed.await;
+            io::log("info", "input closed, quitting");
+            cx.update(|cx| cx.quit());
+        })
+        .detach();
 
         cx.spawn(async move |this, cx| {
             let mut rx = rx;
@@ -334,18 +383,34 @@ impl Pill {
                     pill.after_model(cx);
                 });
                 if alive.is_err() {
-                    break;
+                    return;
                 }
             }
+            cx.update(|cx| cx.quit());
         })
         .detach();
 
         cx.spawn(async move |this, cx| {
+            let mut wake_open = true;
             loop {
-                let Ok(interval) = this.update(cx, |pill, cx| pill.poll(cx)) else {
+                let Ok(wait) = this.update(cx, |pill, cx| pill.poll(cx)) else {
                     break;
                 };
-                cx.background_executor().timer(interval).await;
+                let timer = cx
+                    .background_executor()
+                    .timer(wait.unwrap_or(HOVER_POLL_IDLE));
+                if !wake_open {
+                    timer.await;
+                } else if wait.is_some() {
+                    let woken = futures::future::select(timer, wake_rx.next()).await;
+                    if let futures::future::Either::Right((None, _)) = woken {
+                        wake_open = false;
+                    }
+                } else {
+                    // Hidden or idle: sleep until a pointer move or a show.
+                    drop(timer);
+                    wake_open = wake_rx.next().await.is_some();
+                }
             }
         })
         .detach();
@@ -354,54 +419,77 @@ impl Pill {
         self.after_model(cx);
     }
 
-    /// The 16 ms hit test (research/pill-gpui-spec.md, "Click-through"):
-    /// AppKit sends no mouse events to an ignoring window, so hover comes
-    /// from comparing the cursor with the catch rects here.
-    fn poll(&mut self, cx: &mut Context<Self>) -> Duration {
+    /// One hit-test pass of the hover loop. Returns the time to the next one,
+    /// or `None` to sleep until a pointer move or a show wakes it.
+    fn poll(&mut self, cx: &mut Context<Self>) -> Option<Duration> {
         #[cfg(target_os = "macos")]
         {
-            let Some(panel) = &self.panel else {
-                return HOVER_POLL_FAR;
-            };
+            native::pointer_seen();
+            // Hidden: no polling at all.
+            let cursor = self.hit_test(true, cx)?;
             let now = cx.background_executor().now();
-            if self.model.drag == DragPhase::Dragging && native::take_escape() {
-                self.model.escape(now);
-            }
-            let before = self.signature();
-            let cursor = panel.cursor_local();
-            let accept = self.model.enabled
-                && self
-                    .model
-                    .pointer_at(now, Some(cursor), native::left_button_down());
-            if accept != self.accepting {
-                self.accepting = accept;
-                panel.set_ignores_mouse(!accept);
-            }
-            self.polls = self.polls.wrapping_add(1);
-            if self.polls.is_multiple_of(60) {
+            if self
+                .motion_checked
+                .is_none_or(|t| now.saturating_duration_since(t) >= Duration::from_secs(1))
+            {
+                self.motion_checked = Some(now);
                 cx.set_reduce_motion(native::reduce_motion());
             }
-            // The poll runs 20-60 times a second: repaint only on a change,
-            // so a resting pill costs no frames.
-            self.drain(cx);
-            if self.signature() != before {
-                cx.notify();
+            if self.model.armed || self.model.drag != DragPhase::Idle {
+                return Some(HOVER_POLL_NEAR);
             }
-            let busy = self.model.armed
-                || self.model.drag != DragPhase::Idle
-                || self.model.hint
-                || self.model.toast_active();
-            let hot = self.model.hot_rect().inflate(NEAR, NEAR);
-            if busy || hot.contains(cursor) {
+            if self.watching {
+                return Some(HOVER_POLL_IDLE);
+            }
+            let near = self.model.hot_rect().inflate(NEAR, NEAR).contains(cursor);
+            Some(if near {
                 HOVER_POLL_NEAR
             } else {
                 HOVER_POLL_FAR
-            }
+            })
         }
         #[cfg(not(target_os = "macos"))]
         {
             let _ = cx;
-            HOVER_POLL_FAR
+            None
+        }
+    }
+
+    /// Compares the cursor with the catch rects (research/pill-gpui-spec.md,
+    /// "Click-through"): toggles click-through and updates hover. AppKit sends
+    /// no mouse events to an ignoring window, so this is where hover comes
+    /// from. `poll` also ends a press whose release never came to the window,
+    /// and catches Esc during a drag.
+    fn hit_test(&mut self, poll: bool, cx: &mut Context<Self>) -> Option<(f32, f32)> {
+        #[cfg(target_os = "macos")]
+        {
+            let panel = self.panel.as_ref()?;
+            if !self.model.enabled {
+                return None;
+            }
+            let now = cx.background_executor().now();
+            if poll && self.model.drag == DragPhase::Dragging && native::take_escape() {
+                self.model.escape(now);
+            }
+            let before = self.signature();
+            let cursor = panel.frame.cursor_local();
+            let button_down = !poll || native::left_button_down();
+            let accept = self.model.pointer_at(now, Some(cursor), button_down);
+            if accept != self.accepting {
+                self.accepting = accept;
+                panel.frame.set_ignores_mouse(!accept);
+            }
+            self.drain(cx);
+            // Repaint only on a change, so a resting pill costs no frames.
+            if self.signature() != before {
+                cx.notify();
+            }
+            Some(cursor)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let _ = (poll, cx);
+            None
         }
     }
 
@@ -423,9 +511,11 @@ impl Pill {
         )
     }
 
-    /// Carries out the model's effects and repaints.
+    /// Carries out the model's effects, tests the catch rects again (they or
+    /// the frame may have changed) and repaints.
     fn after_model(&mut self, cx: &mut Context<Self>) {
         self.drain(cx);
+        self.hit_test(false, cx);
         cx.notify();
     }
 
@@ -444,47 +534,92 @@ impl Pill {
     }
 
     fn run_effect(&mut self, effect: Effect, cx: &mut Context<Self>) {
-        let now = cx.background_executor().now();
         match effect {
             Effect::Send(out) => io::emit(&out),
             Effect::Copy(text) => cx.write_to_clipboard(ClipboardItem::new_string(text)),
             Effect::Quit => cx.quit(),
             #[cfg(target_os = "macos")]
-            Effect::Stage => {
-                if let Some(panel) = &self.panel {
-                    let size = panel.place_stage(self.model.edge);
-                    self.model.on_stage(size);
-                }
-            }
+            Effect::Stage => self.queue_native(NativeOp::Stage(self.model.edge), cx),
             #[cfg(target_os = "macos")]
-            Effect::FullDisplay => {
-                if let Some(panel) = &self.panel {
-                    let (size, insets) = panel.place_full();
-                    let cursor = panel.cursor_local();
-                    self.model.on_full_display(now, size, insets, Some(cursor));
-                }
-            }
+            Effect::FullDisplay => self.queue_native(NativeOp::Full, cx),
+            #[cfg(target_os = "macos")]
+            Effect::Show(visible) => self.queue_native(NativeOp::Show(visible), cx),
             #[cfg(target_os = "macos")]
             Effect::EscMonitor(on) => {
                 if let Some(panel) = &mut self.panel {
                     panel.escape_monitor(on);
                 }
             }
-            #[cfg(target_os = "macos")]
-            Effect::Show(visible) => {
-                if let Some(panel) = &self.panel {
-                    panel.set_visible(visible);
-                    if !visible && self.accepting {
+            #[cfg(not(target_os = "macos"))]
+            Effect::Stage | Effect::FullDisplay | Effect::EscMonitor(_) | Effect::Show(_) => {}
+        }
+    }
+
+    /// Queues a window change and runs the queue in order, each op between
+    /// GPUI updates.
+    #[cfg(target_os = "macos")]
+    fn queue_native(&mut self, op: NativeOp, cx: &mut Context<Self>) {
+        if self.panel.is_none() {
+            return;
+        }
+        self.native_ops.push_back(op);
+        if self.flushing {
+            return;
+        }
+        self.flushing = true;
+        cx.spawn(async move |this, cx| {
+            loop {
+                let next = this.update(cx, |pill, _| {
+                    let frame = pill.panel.as_ref().map(|p| p.frame.clone());
+                    let next = frame.zip(pill.native_ops.pop_front());
+                    pill.flushing = next.is_some();
+                    next
+                });
+                let Ok(Some((frame, op))) = next else { break };
+                // Outside the update, so GPUI takes the resize at once.
+                let placed = match op {
+                    NativeOp::Stage(edge) => Placed::Stage(frame.place_stage(edge)),
+                    NativeOp::Full => {
+                        let (size, insets) = frame.place_full();
+                        Placed::Full(size, insets, frame.cursor_local())
+                    }
+                    NativeOp::Show(visible) => {
+                        frame.set_visible(visible);
+                        Placed::Shown(visible)
+                    }
+                };
+                if this.update(cx, |pill, cx| pill.placed(placed, cx)).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    /// Applies a finished window change; the hit test then runs at once on
+    /// the new frame instead of at the next poll.
+    #[cfg(target_os = "macos")]
+    fn placed(&mut self, placed: Placed, cx: &mut Context<Self>) {
+        let now = cx.background_executor().now();
+        match placed {
+            Placed::Stage(size) => self.model.on_stage(size),
+            Placed::Full(size, insets, cursor) => {
+                self.model.on_full_display(now, size, insets, Some(cursor))
+            }
+            Placed::Shown(visible) => {
+                if let Some(panel) = &mut self.panel {
+                    // No pointer monitor and no polling while hidden.
+                    self.watching = panel.watch_pointer(visible);
+                    if visible {
+                        panel.wake();
+                    } else if self.accepting {
                         self.accepting = false;
-                        panel.set_ignores_mouse(true);
+                        panel.frame.set_ignores_mouse(true);
                     }
                 }
             }
-            #[cfg(not(target_os = "macos"))]
-            Effect::Stage | Effect::FullDisplay | Effect::EscMonitor(_) | Effect::Show(_) => {
-                let _ = now;
-            }
         }
+        self.after_model(cx);
     }
 
     fn schedule_tick(&mut self, cx: &mut Context<Self>) {
@@ -520,12 +655,14 @@ impl Pill {
     }
 
     fn mouse_move(&mut self, e: &MouseMoveEvent, cx: &mut Context<Self>) {
-        if !self.model.armed && self.model.drag != DragPhase::Dragging {
-            return;
+        if self.model.armed || self.model.drag == DragPhase::Dragging {
+            let now = cx.background_executor().now();
+            self.model.mouse_move(now, pos(e.position));
+            self.after_model(cx);
+        } else {
+            // Moves over the window: the pointer monitor only sees the others.
+            self.hit_test(false, cx);
         }
-        let now = cx.background_executor().now();
-        self.model.mouse_move(now, pos(e.position));
-        self.after_model(cx);
     }
 
     fn mouse_up(&mut self, e: &MouseUpEvent, cx: &mut Context<Self>) {
@@ -550,6 +687,7 @@ impl Pill {
         self.measured_gen = self.model.toast_gen;
         let size = match &toast {
             ToastKind::Notice { title, body } => {
+                let (title, body) = (preview(title), preview(body));
                 // `width: max-content` up to 440 with 16 px sides; the body wraps at 380.
                 let title_w = text_width(window, title, 14.0, FontWeight::MEDIUM);
                 let title_lines = text_lines(window, title, 14.0, FontWeight::MEDIUM, 408.0);
@@ -563,6 +701,7 @@ impl Pill {
             }
             ToastKind::Paste { text } => {
                 // 400 wide with 12 px padding: head 20, text up to 3 lines, Copy 28.
+                let text = preview(text);
                 let lines = text_lines(window, text, 14.0, FontWeight::NORMAL, 376.0).min(3.0);
                 (
                     400.0,
@@ -857,7 +996,7 @@ impl Pill {
                             .line_height(px(20.0))
                             .font_weight(FontWeight::MEDIUM)
                             .text_color(hsla(WHITE))
-                            .child(SharedString::from(title.clone())),
+                            .child(SharedString::from(preview(title).to_string())),
                     );
                 if !body.is_empty() {
                     col = col.child(
@@ -866,7 +1005,7 @@ impl Pill {
                             .text_size(px(12.0))
                             .line_height(px(18.0))
                             .text_color(hsla(MUTED_TEXT))
-                            .child(SharedString::from(body.clone())),
+                            .child(SharedString::from(preview(body).to_string())),
                     );
                 }
                 col
@@ -904,7 +1043,7 @@ impl Pill {
                             .line_height(px(20.0))
                             .text_color(hsla(MUTED_TEXT))
                             .line_clamp(3)
-                            .child(SharedString::from(text.clone())),
+                            .child(SharedString::from(preview(text).to_string())),
                     )
                     .child(
                         div().flex().flex_row().justify_end().child(
@@ -1304,6 +1443,14 @@ impl Render for Pill {
 
 // ---- helpers --------------------------------------------------------------------
 
+/// The part of a card's text that is shaped and drawn: a transcript of any
+/// length costs at most [`PREVIEW_CHARS`] of layout. Copy uses the full text.
+fn preview(text: &str) -> &str {
+    text.char_indices()
+        .nth(PREVIEW_CHARS)
+        .map_or(text, |(at, _)| &text[..at])
+}
+
 fn pos(p: gpui_kit::Point<Pixels>) -> (f32, f32) {
     (f32::from(p.x), f32::from(p.y))
 }
@@ -1516,6 +1663,13 @@ mod tests {
             last = v;
         }
         assert_eq!(last, 1.0);
+    }
+
+    #[test]
+    fn previews_are_bounded_on_a_char_boundary() {
+        assert_eq!(preview("salom"), "salom");
+        let long = "oʻ".repeat(PREVIEW_CHARS);
+        assert_eq!(preview(&long).chars().count(), PREVIEW_CHARS);
     }
 
     #[test]
