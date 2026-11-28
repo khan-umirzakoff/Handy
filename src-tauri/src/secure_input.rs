@@ -420,14 +420,14 @@ mod imp {
                     "SecureInput fallback: '{}' ('{}') is modifier-only — immune, no shadow needed",
                     id, binding.current_binding
                 );
-                return ShadowPlan::Immune;
+                return tap_only();
             }
             Some(k) if is_mouse_key(k) => {
                 debug!(
                     "SecureInput fallback: '{}' ('{}') is mouse-based — immune, no shadow needed",
                     id, binding.current_binding
                 );
-                return ShadowPlan::Immune;
+                return tap_only();
             }
             Some(_) => {}
         }
@@ -445,6 +445,16 @@ mod imp {
         ShadowPlan::Shadow { shadow, degraded }
     }
 
+    /// Modifier-only and mouse bindings reach handy-keys through Secure Input, so they are
+    /// immune while its tap runs and lost once the tap watchdog has stopped it.
+    fn tap_only() -> ShadowPlan {
+        if crate::shortcut::tap_watchdog::tripped() {
+            ShadowPlan::Uncovered
+        } else {
+            ShadowPlan::Immune
+        }
+    }
+
     /// Registrations match only when the callback id and Carbon string match.
     fn same_shadow(a: &ShortcutBinding, b: &ShortcutBinding) -> bool {
         a.id == b.id && a.current_binding == b.current_binding
@@ -457,6 +467,20 @@ mod imp {
     /// Carbon sends a release only to the registration that received the press.
     /// Replacing a held push-to-talk registration loses its release. See #1999.
     pub fn reconcile_fallback(app: &AppHandle) {
+        // The global-shortcut plugin blocks a caller off the main thread until the main
+        // thread runs its call. Holding the operation lock there while a sync command on
+        // the main thread waits for the same lock would deadlock, so every reconcile
+        // runs on the main thread.
+        if objc2::MainThreadMarker::new().is_none() {
+            let app = app.clone();
+            if let Err(e) = app
+                .clone()
+                .run_on_main_thread(move || reconcile_fallback(&app))
+            {
+                error!("Failed to schedule the shortcut fallback update: {e}");
+            }
+            return;
+        }
         let state = app.state::<SecureInputState>();
         let _operation = state.fallback_operation.lock().unwrap();
 
@@ -466,7 +490,7 @@ mod imp {
         };
 
         let settings = settings::get_settings(app);
-        let eligible = state.is_sustained()
+        let eligible = carbon_needed(&state)
             && app
                 .try_state::<crate::commands::ShortcutsInitialized>()
                 .is_some()
@@ -571,7 +595,7 @@ mod imp {
                 immune,
                 !next.degraded.is_empty() || !next.uncovered.is_empty()
             );
-        } else if state.is_sustained()
+        } else if carbon_needed(&state)
             && app
                 .try_state::<crate::commands::ShortcutsInitialized>()
                 .is_none()
@@ -596,14 +620,20 @@ mod imp {
         });
     }
 
+    /// Carbon shadows stand in for handy-keys while sustained Secure Input
+    /// blinds its tap, or after the tap watchdog stopped the tap.
+    fn carbon_needed(state: &SecureInputState) -> bool {
+        state.is_sustained() || crate::shortcut::tap_watchdog::tripped()
+    }
+
     pub fn register_cancel_fallback(app: &AppHandle) {
         let state = app.state::<SecureInputState>();
         state.cancel_requested.store(true, Ordering::SeqCst);
-        // Without sustained Secure Input there are no Carbon shadows to
-        // update. The monitor performs reconciliation when sustained mode is
-        // entered or left, so spawning here would only race the normal tray
-        // state transition for every recording start.
-        if state.is_sustained() {
+        // Without Carbon shadows in use there is nothing to update. The
+        // monitor performs reconciliation when sustained mode is entered or
+        // left, so spawning here would only race the normal tray state
+        // transition for every recording start.
+        if carbon_needed(&state) {
             schedule_reconcile(app);
         }
     }
@@ -611,7 +641,7 @@ mod imp {
     pub fn unregister_cancel_fallback(app: &AppHandle) {
         let state = app.state::<SecureInputState>();
         state.cancel_requested.store(false, Ordering::SeqCst);
-        if state.is_sustained() {
+        if carbon_needed(&state) {
             schedule_reconcile(app);
         }
     }
@@ -622,6 +652,9 @@ mod imp {
     /// individual events is logged or returned.
     pub async fn run_diagnostic(duration_secs: u32) -> Result<KeyboardDiagnosticReport, String> {
         tauri::async_runtime::spawn_blocking(move || {
+            if crate::shortcut::tap_watchdog::tripped() {
+                return Err("The keyboard event tap was stopped because it slowed input".into());
+            }
             crate::shortcut::tap_check::ensure_events_accepted()?;
             let listener = handy_keys::KeyboardListener::new()
                 .map_err(|e| format!("Failed to create keyboard listener: {e}"))?;

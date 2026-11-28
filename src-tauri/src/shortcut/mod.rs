@@ -12,6 +12,7 @@
 mod handler;
 pub mod handy_keys;
 pub mod tap_check;
+pub mod tap_watchdog;
 pub mod tauri_impl;
 
 use log::{debug, error, info, warn};

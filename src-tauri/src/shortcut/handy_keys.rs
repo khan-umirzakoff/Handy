@@ -96,7 +96,8 @@ impl HandyKeysState {
         // failure (e.g. missing Accessibility permission) reaches the caller,
         // which can then fall back to the Tauri implementation.
         super::tap_check::ensure_events_accepted()?;
-        let manager = HotkeyManager::new_with_blocking()
+        super::tap_watchdog::begin_no_nap();
+        let manager = super::tap_watchdog::boost_new_threads(HotkeyManager::new_with_blocking)
             .map_err(|e| format!("Failed to create HotkeyManager: {e}"))?;
         let thread_handle = thread::spawn(move || {
             Self::manager_thread(cmd_rx, app_clone, manager);
@@ -225,6 +226,9 @@ impl HandyKeysState {
 
     /// Register a shortcut binding
     pub fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        if super::tap_watchdog::tripped() {
+            return Ok(()); // the tap is gone; the Carbon fallback registers bindings now
+        }
         let (tx, rx) = mpsc::channel();
         self.command_sender
             .lock()
@@ -242,6 +246,9 @@ impl HandyKeysState {
 
     /// Unregister a shortcut binding
     pub fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
+        if super::tap_watchdog::tripped() {
+            return Ok(());
+        }
         let (tx, rx) = mpsc::channel();
         self.command_sender
             .lock()
@@ -262,7 +269,15 @@ impl HandyKeysState {
             return Err("Already recording".into());
         }
 
-        // Create a new keyboard listener for recording
+        if super::tap_watchdog::tripped() {
+            return Err(
+                "The keyboard event tap was stopped because it slowed input. \
+                        Restart Shivir to record a shortcut."
+                    .into(),
+            );
+        }
+        // Create a new keyboard listener for recording. It lives only while the user
+        // records a shortcut in the window, so it keeps the default QoS.
         super::tap_check::ensure_events_accepted()?;
         let listener = KeyboardListener::new()
             .map_err(|e| format!("Failed to create keyboard listener: {}", e))?;
@@ -273,6 +288,12 @@ impl HandyKeysState {
                 .lock()
                 .map_err(|_| "Failed to lock recording_listener")?;
             *recording = Some(listener);
+            // A trip sets the flag before shutdown() empties this slot, so a trip that
+            // landed while the listener was being created is seen here.
+            if super::tap_watchdog::tripped() {
+                recording.take();
+                return Err("The keyboard event tap was stopped because it slowed input".into());
+            }
         }
         {
             let mut binding = self
@@ -357,11 +378,16 @@ impl HandyKeysState {
     }
 }
 
-impl Drop for HandyKeysState {
-    fn drop(&mut self) {
+impl HandyKeysState {
+    /// Stops recording and the manager thread. The thread owns the HotkeyManager, so its
+    /// event tap goes with it. Safe to call more than once.
+    pub fn shutdown(&self) {
         // Signal recording to stop
         self.recording_running.store(false, Ordering::SeqCst);
         self.is_recording.store(false, Ordering::SeqCst);
+        if let Ok(mut recording) = self.recording_listener.lock() {
+            recording.take();
+        }
 
         // Send shutdown command
         if let Ok(sender) = self.command_sender.lock() {
@@ -374,6 +400,12 @@ impl Drop for HandyKeysState {
                 let _ = h.join();
             }
         }
+    }
+}
+
+impl Drop for HandyKeysState {
+    fn drop(&mut self) {
+        self.shutdown();
     }
 }
 
@@ -451,6 +483,7 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
     }
 
     app.manage(state);
+    super::tap_watchdog::start(app);
     info!("handy-keys shortcuts initialized");
     Ok(())
 }
