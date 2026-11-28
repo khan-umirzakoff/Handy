@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, Sel};
+use objc2::runtime::{AnyObject, Bool, Sel};
 use objc2::sel;
 use objc2_app_kit::{
     NSEvent, NSEventMask, NSScreen, NSView, NSWindow, NSWindowCollectionBehavior,
@@ -49,8 +49,7 @@ impl Panel {
     /// The pill's window rules (research/pill-gpui-spec.md, "Never take focus").
     pub fn configure(&self) {
         let w = &self.window;
-        // SAFETY: the subclass only adds two methods to GPUI's own panel class.
-        unsafe { AnyObject::set_class(w, never_key_class(w.class())) };
+        never_key(w);
         // GPUI makes an untitled PopUp `Titled | FullSizeContentView`; the
         // pill has no frame at all. NonactivatingPanel stays from creation.
         w.setStyleMask(NSWindowStyleMask::Borderless | NSWindowStyleMask::NonactivatingPanel);
@@ -201,17 +200,71 @@ extern "C" fn no(_: &AnyObject, _: Sel) -> Bool {
     Bool::NO
 }
 
-/// GPUI's panel class answers YES to key and main (gpui-pre-macos 0.3.14
-/// window.rs:414); this subclass of it, set on our one instance, says NO.
-fn never_key_class(base: &AnyClass) -> &'static AnyClass {
-    if let Some(cls) = AnyClass::get(c"ShivirPillPanel") {
-        return cls;
+/// Makes the pill background-only before macOS decides whether to activate it: GPUI's
+/// `Headless` start sets the Accessory policy before its run loop, and `finishLaunching` then
+/// activates the app for a moment. Call before `Application::run`. The observer runs inside
+/// `finishLaunching`, once GPUI's own NSApplication exists; creating NSApp here would replace
+/// GPUI's subclass.
+pub fn never_activate_from_launch() {
+    use block2::RcBlock;
+    use objc2_foundation::{NSNotification, NSNotificationCenter};
+    let block = RcBlock::new(|_: std::ptr::NonNull<NSNotification>| never_activate());
+    // SAFETY: a main-queue-free observer on the default centre; the block only calls AppKit
+    // from the main thread, where finishLaunching posts the notification.
+    let token = unsafe {
+        NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
+            Some(objc2_app_kit::NSApplicationWillFinishLaunchingNotification),
+            None,
+            None,
+            &block,
+        )
+    };
+    // The observer lives as long as the process.
+    std::mem::forget(token);
+}
+
+/// Makes the pill background-only. GPUI's `Headless` start is the Accessory policy, which macOS
+/// still activates at launch, and the activation landed on Shivir (the pill's responsible app),
+/// taking focus from the app the user types in. A background-only app is never activated, and
+/// its non-activating panel still draws and takes clicks.
+pub fn never_activate() {
+    if let Some(mtm) = MainThreadMarker::new() {
+        let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+        app.setActivationPolicy(objc2_app_kit::NSApplicationActivationPolicy::Prohibited);
     }
-    let mut builder = ClassBuilder::new(c"ShivirPillPanel", base).expect("class name is free");
-    // SAFETY: both selectors take no arguments and return BOOL.
-    unsafe {
-        builder.add_method(sel!(canBecomeKeyWindow), no as extern "C" fn(_, _) -> _);
-        builder.add_method(sel!(canBecomeMainWindow), no as extern "C" fn(_, _) -> _);
+}
+
+/// GPUI's panel class answers YES to key and main (gpui-pre-macos 0.3.14 window.rs:414). The pill
+/// process has no other window, so those two methods answer NO in place, once. Changing the
+/// instance's class instead (isa-swizzle) broke AppKit's KVO bookkeeping on the window and
+/// aborted in GPUI's `dealloc_window` at launch.
+fn never_key(window: &NSWindow) {
+    static DONE: AtomicBool = AtomicBool::new(false);
+    if DONE.swap(true, Ordering::AcqRel) {
+        return;
     }
-    builder.register()
+    // Step over KVO's dynamic subclass to GPUI's own class.
+    let mut class = window.class();
+    while class
+        .name()
+        .to_str()
+        .is_ok_and(|name| name.starts_with("NSKVONotifying_"))
+    {
+        match class.superclass() {
+            Some(superclass) => class = superclass,
+            None => break,
+        }
+    }
+    eprintln!("never-key: {:?}", class.name());
+    for selector in [sel!(canBecomeKeyWindow), sel!(canBecomeMainWindow)] {
+        if let Some(method) = class.instance_method(selector) {
+            // SAFETY: both selectors take no arguments and return BOOL, as `no` does.
+            unsafe {
+                method.set_implementation(std::mem::transmute::<
+                    extern "C" fn(&AnyObject, Sel) -> Bool,
+                    objc2::runtime::Imp,
+                >(no));
+            }
+        }
+    }
 }

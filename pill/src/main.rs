@@ -45,9 +45,11 @@ fn main() {
 
     // `Headless` is macOS's Accessory policy: no Dock icon, no menu bar. The
     // window still draws.
+    native::never_activate_from_launch();
     gpui_kit::application()
         .with_windowing(WindowingRequest::Headless)
         .run(move |cx| {
+            native::never_activate();
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(Bounds {
                     origin: point(px(0.0), px(0.0)),

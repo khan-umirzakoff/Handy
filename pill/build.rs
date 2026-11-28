@@ -4,6 +4,16 @@ use std::{env, fs, path::Path};
 
 fn main() {
     let manifest = env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
+
+    // macOS reads an unbundled executable's Info.plist from this section (see Info.plist).
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        let plist = Path::new(&manifest).join("Info.plist");
+        println!("cargo:rerun-if-changed={}", plist.display());
+        println!(
+            "cargo:rustc-link-arg-bins=-Wl,-sectcreate,__TEXT,__info_plist,{}",
+            plist.display()
+        );
+    }
     let locales = Path::new(&manifest).join("../src/i18n/locales");
     println!("cargo:rerun-if-changed={}", locales.display());
 

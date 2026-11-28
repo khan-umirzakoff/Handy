@@ -20,7 +20,7 @@ raw-window-handle = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSGeometry", "NSString"] }
+objc2-foundation = { version = "0.3", features = ["block2", "NSGeometry", "NSNotification", "NSOperation", "NSString"] }
 objc2-app-kit = { version = "0.3", features = [
   "block2",
   "NSApplication",
