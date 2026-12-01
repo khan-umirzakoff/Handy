@@ -15,9 +15,10 @@ use gpui_kit::base::{Easing, LinearStop, ReducedMotion, Transition, TransitionSt
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, BoxShadow, ClipboardItem, Context, DispatchPhase, Div, FontWeight, Hsla,
-    IntoElement, LineCap, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
-    ParentElement as _, PathBuilder, PathStyle, Pixels, Render, SharedString, StrokeOptions,
-    Styled, Task, TextRun, Window, canvas, div, font, point, px,
+    InteractiveElement as _, IntoElement, LineCap, MouseButton, MouseDownEvent, MouseMoveEvent,
+    MouseUpEvent, ParentElement as _, PathBuilder, PathStyle, Pixels, Render, ScrollHandle,
+    SharedString, StatefulInteractiveElement as _, StrokeOptions, Styled, Task, TextRun, Window,
+    canvas, div, font, point, px,
 };
 
 use crate::io;
@@ -43,6 +44,17 @@ const NEAR: f32 = 200.0;
 const HOVER_POLL_IDLE: Duration = Duration::from_millis(500);
 /// The cards shape at most this much text; Copy keeps all of it.
 const PREVIEW_CHARS: usize = 1000;
+/// The paste card scrolls, so it shows far more: about 25 minutes of speech.
+const PASTE_CHARS: usize = 10_000;
+/// Flow's scrolling card body: `max-height: 180px` of 20 px lines, with a
+/// 6 px scrollbar whose thumb is `--vast-700`, radius 3
+/// (`.re/flow-desktop/pretty/renderer/status/index.css:802-805`).
+const PASTE_LINES: f32 = 9.0;
+const SCROLLBAR: f32 = 6.0;
+/// The text's width in the 400 px card with 12 px padding; less the
+/// scrollbar and a 6 px gap when it scrolls.
+const PASTE_WRAP: f32 = 376.0;
+const PASTE_WRAP_SCROLL: f32 = PASTE_WRAP - 2.0 * SCROLLBAR;
 
 /// A change to the native window, run between GPUI updates (never inside
 /// one): AppKit calls GPUI's resize callback synchronously from `setFrame`,
@@ -295,6 +307,9 @@ pub struct Pill {
     pub wave_epoch: Option<Instant>,
     pub spinner_epoch: Option<Instant>,
     measured_gen: u64,
+    paste_scroll: ScrollHandle,
+    /// The paste text's line count; above [`PASTE_LINES`] it scrolls.
+    paste_lines: f32,
 }
 
 impl Pill {
@@ -332,6 +347,8 @@ impl Pill {
             wave_epoch: None,
             spinner_epoch: None,
             measured_gen: u64::MAX,
+            paste_scroll: ScrollHandle::new(),
+            paste_lines: 0.0,
         }
     }
 
@@ -700,12 +717,21 @@ impl Pill {
                 ((w + 32.0).ceil(), h)
             }
             ToastKind::Paste { text } => {
-                // 400 wide with 12 px padding: head 20, text up to 3 lines, Copy 28.
-                let text = preview(text);
-                let lines = text_lines(window, text, 14.0, FontWeight::NORMAL, 376.0).min(3.0);
+                // 400 wide with 12 px padding: head 20, text up to 9 lines, Copy 28.
+                let text = paste_text(text);
+                let lines = |wrap| text_lines(window, text, 14.0, FontWeight::NORMAL, wrap);
+                let mut n = lines(PASTE_WRAP);
+                if n > PASTE_LINES {
+                    n = lines(PASTE_WRAP_SCROLL);
+                }
+                self.paste_lines = n;
+                // A new card starts at the top; Copy re-measures the same one.
+                if !self.model.copied {
+                    self.paste_scroll.set_offset(point(px(0.0), px(0.0)));
+                }
                 (
                     400.0,
-                    12.0 + 20.0 + 12.0 + 20.0 * lines + 12.0 + 28.0 + 12.0,
+                    12.0 + 20.0 + 12.0 + 20.0 * n.min(PASTE_LINES) + 12.0 + 28.0 + 12.0,
                 )
             }
         };
@@ -1037,14 +1063,7 @@ impl Pill {
                             )
                             .child(icon(20.0, move |b, w| paint_close_ring(b, w, paste_ring))),
                     )
-                    .child(
-                        div()
-                            .text_size(px(14.0))
-                            .line_height(px(20.0))
-                            .text_color(hsla(MUTED_TEXT))
-                            .line_clamp(3)
-                            .child(SharedString::from(preview(text).to_string())),
-                    )
+                    .child(self.paste_body(text, ch))
                     .child(
                         div().flex().flex_row().justify_end().child(
                             div()
@@ -1097,6 +1116,49 @@ impl Pill {
             );
         card = border_width(card, 1.0);
         Some(card.into_any_element())
+    }
+
+    /// The paste card's text: a fixed height (the card's height less head,
+    /// Copy row, gaps and padding) that scrolls, so Copy always stays inside.
+    fn paste_body(&self, text: &str, card_h: f32) -> Div {
+        let h = card_h - 96.0;
+        let scrolls = self.paste_lines > PASTE_LINES;
+        let wrap = if scrolls {
+            PASTE_WRAP_SCROLL
+        } else {
+            PASTE_WRAP
+        };
+        // Full width, so a wheel over the scrollbar scrolls too; the text wraps narrower.
+        let scroll = div()
+            .id("paste-text")
+            .w(px(PASTE_WRAP))
+            .h(px(h))
+            .overflow_y_scroll()
+            .track_scroll(&self.paste_scroll)
+            .child(
+                div()
+                    .w(px(wrap))
+                    .text_size(px(14.0))
+                    .line_height(px(20.0))
+                    .text_color(hsla(MUTED_TEXT))
+                    .child(SharedString::from(paste_text(text).to_string())),
+            );
+        let body = div().relative().h(px(h)).child(scroll);
+        if !scrolls {
+            return body;
+        }
+        let scrolled = -f32::from(self.paste_scroll.offset().y);
+        let (top, len) = thumb(h, 20.0 * self.paste_lines, scrolled);
+        body.child(
+            div()
+                .absolute()
+                .right_0()
+                .top(px(top))
+                .w(px(SCROLLBAR))
+                .h(px(len))
+                .rounded(px(SCROLLBAR / 2.0))
+                .bg(hsla(HOVER_BORDER)),
+        )
     }
 
     fn render_tip(&mut self, window: &mut Window, cx: &mut App) -> Option<AnyElement> {
@@ -1446,9 +1508,31 @@ impl Render for Pill {
 /// The part of a card's text that is shaped and drawn: a transcript of any
 /// length costs at most [`PREVIEW_CHARS`] of layout. Copy uses the full text.
 fn preview(text: &str) -> &str {
+    clip(text, PREVIEW_CHARS)
+}
+
+/// The paste card's text: bounded too, but longer, as it scrolls.
+fn paste_text(text: &str) -> &str {
+    clip(text, PASTE_CHARS)
+}
+
+fn clip(text: &str, chars: usize) -> &str {
     text.char_indices()
-        .nth(PREVIEW_CHARS)
+        .nth(chars)
         .map_or(text, |(at, _)| &text[..at])
+}
+
+/// A scrollbar thumb's top and length on a `track` showing `content` scrolled
+/// by `scrolled`, all in px; at least 24 px long so it stays easy to see.
+fn thumb(track: f32, content: f32, scrolled: f32) -> (f32, f32) {
+    let len = (track * track / content.max(track)).max(24.0).min(track);
+    let max = content - track;
+    let at = if max > 0.0 {
+        (scrolled / max).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    (at * (track - len), len)
 }
 
 fn pos(p: gpui_kit::Point<Pixels>) -> (f32, f32) {
@@ -1626,6 +1710,17 @@ fn paint_close_ring(b: gpui_kit::Bounds<Pixels>, window: &mut Window, left: f32)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scrollbar_thumb_spans_the_track() {
+        // 9 of 18 lines shown: half the track, from the top to the bottom.
+        assert_eq!(thumb(180.0, 360.0, 0.0), (0.0, 90.0));
+        assert_eq!(thumb(180.0, 360.0, 180.0), (90.0, 90.0));
+        assert_eq!(thumb(180.0, 360.0, 999.0), (90.0, 90.0));
+        // Very long text keeps a 24 px thumb; text that fits fills the track.
+        assert_eq!(thumb(180.0, 18_000.0, 0.0).1, 24.0);
+        assert_eq!(thumb(180.0, 100.0, 0.0), (0.0, 180.0));
+    }
 
     #[test]
     fn bulge_matches_flow_values() {

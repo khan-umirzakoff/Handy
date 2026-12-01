@@ -28,7 +28,7 @@ const BACKDROPS: [(&str, Rgba); 2] = [("light", hex(0xe9e8e4)), ("dark", hex(0x2
 type Setup = fn(&mut Pill, Instant, Instant);
 
 /// (file name, needs the whole display, setup at model time `t0` for a frame at `now`).
-const SHOTS: [(&str, bool, Setup); 10] = [
+const SHOTS: [(&str, bool, Setup); 12] = [
     ("01-resting", false, |_, _, _| {}),
     ("02-ready", false, |p, t0, _| {
         let c = p.model.pill_rect().center();
@@ -95,7 +95,17 @@ const SHOTS: [(&str, bool, Setup); 10] = [
         p.model
             .on_full_display(now - ms(1000), DISPLAY, INSETS, None);
     }),
+    ("11-paste-long", false, |p, t0, _| {
+        p.model.handle(t0, In::PasteRecovery { text: LONG.into() });
+    }),
+    ("12-paste-copied", false, |p, t0, _| {
+        p.model.handle(t0, In::PasteRecovery { text: LONG.into() });
+        p.model.copied = true;
+    }),
 ];
+
+/// The owner's dictation that overflowed the card (2026-12-01), twice.
+const LONG: &str = "endi bular faqat yuix boʻyicha analiz qilishyaptimi agarda yuix boʻyicha boʻladigan boʻlsa tavsiyalar boʻladigan boʻlsa qaysi birini olishim qaysi birini qoʻyishligimni tanlab beraman yuay boʻyicha esa alohida maslahatlar berishadimi yoki boʻlmasa yuay ham yuix ham bitta boʻlib har bitta kartaga aralash beriladimi. Endi bular faqat yuix boʻyicha analiz qilishyaptimi agarda yuix boʻyicha boʻladigan boʻlsa tavsiyalar boʻladigan boʻlsa qaysi birini olishim qaysi birini qoʻyishligimni tanlab beraman yuay boʻyicha esa alohida maslahatlar berishadimi yoki boʻlmasa yuay ham yuix ham bitta boʻlib har bitta kartaga aralash beriladimi.";
 
 fn ms(n: u64) -> Duration {
     Duration::from_millis(n)
