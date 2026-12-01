@@ -110,7 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className="flex w-[232px] shrink-0 flex-col px-3 pb-4 max-[900px]:w-[200px]"
     >
       <div className="flex h-16 items-center px-3">
-        <HandyTextLogo width={96} />
+        <HandyTextLogo width={84} />
       </div>
       <div className="flex flex-col gap-1">
         {availableSections.map((section) => {

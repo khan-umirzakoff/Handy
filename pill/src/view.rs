@@ -1354,24 +1354,9 @@ impl Pill {
                 );
             }
         }
-        let logo = div().relative().size(px(16.0)).children(
-            [
-                (2.0, 6.0, 4.0),
-                (5.5, 3.0, 10.0),
-                (9.0, 5.0, 6.0),
-                (12.5, 7.0, 2.0),
-            ]
-            .map(|(x, y, h)| {
-                div()
-                    .absolute()
-                    .left(px(x))
-                    .top(px(y))
-                    .w(px(2.0))
-                    .h(px(h))
-                    .rounded(px(1.0))
-                    .bg(hsla(hex(0xf5f5f5)))
-            }),
-        );
+        let logo = icon(16.0, |b, window| {
+            crate::mark::paint(b, window, 16.0, hsla(hex(0xf5f5f5)))
+        });
         let ghost = div()
             .absolute()
             .left(px(gx - 15.0))

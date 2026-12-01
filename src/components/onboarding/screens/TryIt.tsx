@@ -10,7 +10,7 @@ import { Button } from "../../ui/Button";
 import { TextLink } from "../../ui/TextLink";
 import { CapturedKeys, captureHintKey, Keycaps } from "../../shared/Keycaps";
 import { Mascot } from "../../shared/Mascot";
-import TrayIcon from "../../icons/TrayIcon";
+import HandyHand from "../../icons/HandyHand";
 import { DesktopBar } from "../DesktopBar";
 import { WindowBar } from "../WindowBar";
 import { OnboardingShell, ScreenSub, ScreenTitle } from "../OnboardingShell";
@@ -481,7 +481,11 @@ export const TryIt: React.FC<TryItProps> = ({
             onClick={() => start("five")}
             disabled={stage !== "try"}
           >
-            <TrayIcon state="idle" size={16} />
+            <HandyHand
+              width={15}
+              height={16}
+              className="fill-current stroke-current"
+            />
             {t("onboarding.try.highFive")}
           </Button>
         ),

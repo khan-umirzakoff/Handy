@@ -6,6 +6,7 @@
 
 mod i18n;
 mod io;
+mod mark;
 mod model;
 #[cfg(target_os = "macos")]
 mod native;
