@@ -4,6 +4,8 @@
 //! global-shortcut plugin.
 
 use log::{debug, error, warn};
+use std::sync::mpsc::{self, Sender};
+use std::sync::OnceLock;
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
@@ -114,17 +116,16 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
                 let is_pressed = event.state == ShortcutState::Pressed;
                 // Mirrors the handy-keys event log line; the distinct prefix
                 // makes it possible to tell which backend fired a shortcut
-                // (e.g. when diagnosing the Secure Input fallback)
                 debug!(
                     "tauri global-shortcut event: binding={}, shortcut={}, state={:?}",
                     binding_id_for_closure, shortcut_string, event.state
                 );
-                handle_shortcut_event(
-                    app_handle,
-                    &binding_id_for_closure,
-                    &shortcut_string,
+                dispatch(ShortcutEvent {
+                    app: app_handle.clone(),
+                    binding_id: binding_id_for_closure.clone(),
+                    shortcut: shortcut_string,
                     is_pressed,
-                );
+                });
             }
         })
         .map_err(|e| {
@@ -137,6 +138,35 @@ pub fn register_shortcut(app: &AppHandle, binding: ShortcutBinding) -> Result<()
         })?;
 
     Ok(())
+}
+
+struct ShortcutEvent {
+    app: AppHandle,
+    binding_id: String,
+    shortcut: String,
+    is_pressed: bool,
+}
+
+/// Carbon delivers shortcut events on the main thread, and a handler can stop the
+/// recorder (Cancel), so handlers run on one worker thread, in order, which keeps a
+/// push-to-talk press ahead of its release and the window responsive.
+fn dispatch(event: ShortcutEvent) {
+    static WORKER: OnceLock<Sender<ShortcutEvent>> = OnceLock::new();
+    let worker = WORKER.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<ShortcutEvent>();
+        std::thread::Builder::new()
+            .name("shortcut-events".into())
+            .spawn(move || {
+                for e in rx {
+                    handle_shortcut_event(&e.app, &e.binding_id, &e.shortcut, e.is_pressed);
+                }
+            })
+            .expect("failed to start the shortcut event thread");
+        tx
+    });
+    if worker.send(event).is_err() {
+        error!("Shortcut event thread is gone; event dropped");
+    }
 }
 
 /// Unregister a shortcut from Tauri's global-shortcut plugin

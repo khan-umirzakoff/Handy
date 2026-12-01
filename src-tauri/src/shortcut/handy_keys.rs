@@ -28,7 +28,7 @@
 //! via Tauri's event system.
 
 use handy_keys::{Hotkey, HotkeyId, HotkeyManager, HotkeyState, KeyboardListener};
-use log::{debug, error, info};
+use log::{debug, error, info, warn};
 use serde::Serialize;
 use specta::Type;
 use std::collections::HashMap;
@@ -58,6 +58,11 @@ enum ManagerCommand {
 
 /// State for the handy-keys shortcut manager
 pub struct HandyKeysState {
+    /// For keyed bindings, which go to the Tauri global-shortcut plugin (see [`carbon_binding`])
+    app: AppHandle,
+    /// Bindings registered through Carbon, by id, with the accelerator actually
+    /// registered, so unregistering undoes exactly that even after the setting changed
+    carbon: Mutex<HashMap<String, ShortcutBinding>>,
     /// Channel to send commands to the manager thread (wrapped in Mutex for Sync)
     command_sender: Mutex<Sender<ManagerCommand>>,
     /// Handle to the manager thread (wrapped in Mutex for Sync, allows proper join on drop)
@@ -95,15 +100,22 @@ impl HandyKeysState {
         // Create the manager here rather than inside the thread so a startup
         // failure (e.g. missing Accessibility permission) reaches the caller,
         // which can then fall back to the Tauri implementation.
-        super::tap_check::ensure_events_accepted()?;
-        super::tap_watchdog::begin_no_nap();
-        let manager = super::tap_watchdog::boost_new_threads(HotkeyManager::new_with_blocking)
+        super::tap_priority::begin_no_nap();
+        // On macOS keyed bindings go to Carbon, which swallows them, so the tap never
+        // blocks and stays listen-only (the vendored handy-keys patch).
+        #[cfg(target_os = "macos")]
+        let create = HotkeyManager::new;
+        #[cfg(not(target_os = "macos"))]
+        let create = HotkeyManager::new_with_blocking;
+        let manager = super::tap_priority::boost_new_threads(create)
             .map_err(|e| format!("Failed to create HotkeyManager: {e}"))?;
         let thread_handle = thread::spawn(move || {
             Self::manager_thread(cmd_rx, app_clone, manager);
         });
 
         Ok(Self {
+            app,
+            carbon: Mutex::new(HashMap::new()),
             command_sender: Mutex::new(cmd_tx),
             thread_handle: Mutex::new(Some(thread_handle)),
             recording_listener: Mutex::new(None),
@@ -226,8 +238,36 @@ impl HandyKeysState {
 
     /// Register a shortcut binding
     pub fn register(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        if super::tap_watchdog::tripped() {
-            return Ok(()); // the tap is gone; the Carbon fallback registers bindings now
+        if let Some(carbon) = carbon_binding(binding) {
+            {
+                let registered = self.carbon.lock().map_err(|_| "Failed to lock carbon")?;
+                // Two side-specific bindings can widen to the same accelerator.
+                if registered.contains_key(&binding.id)
+                    || registered
+                        .values()
+                        .any(|b| b.current_binding == carbon.current_binding)
+                {
+                    return Err(format!(
+                        "Shortcut '{}' is already in use",
+                        binding.current_binding
+                    ));
+                }
+            }
+            // Not under the lock: the plugin waits for the main thread, which may want it.
+            match super::tauri_impl::register_shortcut(&self.app, carbon.clone()) {
+                Ok(()) => {
+                    self.carbon
+                        .lock()
+                        .map_err(|_| "Failed to lock carbon")?
+                        .insert(binding.id.clone(), carbon);
+                    return Ok(());
+                }
+                Err(e) => warn!(
+                    "Carbon refused '{}' ({e}); listening on the event tap instead, \
+                     so the app in front also gets those keys",
+                    binding.current_binding
+                ),
+            }
         }
         let (tx, rx) = mpsc::channel();
         self.command_sender
@@ -246,8 +286,13 @@ impl HandyKeysState {
 
     /// Unregister a shortcut binding
     pub fn unregister(&self, binding: &ShortcutBinding) -> Result<(), String> {
-        if super::tap_watchdog::tripped() {
-            return Ok(());
+        let carbon = self
+            .carbon
+            .lock()
+            .map_err(|_| "Failed to lock carbon")?
+            .remove(&binding.id);
+        if let Some(carbon) = carbon {
+            return super::tauri_impl::unregister_shortcut(&self.app, carbon);
         }
         let (tx, rx) = mpsc::channel();
         self.command_sender
@@ -269,16 +314,8 @@ impl HandyKeysState {
             return Err("Already recording".into());
         }
 
-        if super::tap_watchdog::tripped() {
-            return Err(
-                "The keyboard event tap was stopped because it slowed input. \
-                        Restart Shivir to record a shortcut."
-                    .into(),
-            );
-        }
         // Create a new keyboard listener for recording. It lives only while the user
         // records a shortcut in the window, so it keeps the default QoS.
-        super::tap_check::ensure_events_accepted()?;
         let listener = KeyboardListener::new()
             .map_err(|e| format!("Failed to create keyboard listener: {}", e))?;
 
@@ -288,12 +325,6 @@ impl HandyKeysState {
                 .lock()
                 .map_err(|_| "Failed to lock recording_listener")?;
             *recording = Some(listener);
-            // A trip sets the flag before shutdown() empties this slot, so a trip that
-            // landed while the listener was being created is seen here.
-            if super::tap_watchdog::tripped() {
-                recording.take();
-                return Err("The keyboard event tap was stopped because it slowed input".into());
-            }
         }
         {
             let mut binding = self
@@ -381,7 +412,7 @@ impl HandyKeysState {
 impl HandyKeysState {
     /// Stops recording and the manager thread. The thread owns the HotkeyManager, so its
     /// event tap goes with it. Safe to call more than once.
-    pub fn shutdown(&self) {
+    fn shutdown(&self) {
         // Signal recording to stop
         self.recording_running.store(false, Ordering::SeqCst);
         self.is_recording.store(false, Ordering::SeqCst);
@@ -438,6 +469,66 @@ fn modifiers_to_strings(modifiers: handy_keys::Modifiers) -> Vec<String> {
     result
 }
 
+/// The Carbon form of a keyed binding, which the Tauri global-shortcut plugin registers.
+/// Carbon swallows the combo, so the app in front never sees it, and WindowServer hands
+/// Shivir that one combo instead of every key and click. The listen-only tap keeps what
+/// Carbon cannot express: fn, modifier-only and mouse bindings.
+///
+/// shortcut: Carbon has no left/right modifiers, so `option_left+space` also fires on
+/// right Option; keep side-specific keyed bindings on the tap if that ever matters.
+/// shortcut: a keyed binding Carbon cannot take (fn+key, keys the accelerator parser
+/// lacks, a combo another app holds) stays on the listen-only tap, so its key also
+/// reaches the app in front.
+#[cfg(target_os = "macos")]
+fn carbon_binding(binding: &ShortcutBinding) -> Option<ShortcutBinding> {
+    use handy_keys::{Key, Modifiers as M};
+
+    let hotkey: Hotkey = binding.current_binding.parse().ok()?;
+    let key = hotkey.key?;
+    if key.to_string().to_lowercase().starts_with("mouse") || hotkey.modifiers.contains(M::FN) {
+        return None;
+    }
+    let mut widened = M::empty();
+    for group in [M::CTRL, M::OPT, M::SHIFT, M::CMD] {
+        if hotkey.modifiers.intersects(group) {
+            widened |= group;
+        }
+    }
+    let mut carbon = Hotkey::new(widened, key).ok()?.to_handy_string();
+    // handy-keys calls Backspace "delete"; the accelerator parser reads that as Forward Delete.
+    let rename = match key {
+        Key::Delete => Some("backspace"),
+        Key::ForwardDelete => Some("delete"),
+        _ => None,
+    };
+    if let Some(name) = rename {
+        carbon.truncate(carbon.rfind('+').map_or(0, |i| i + 1));
+        carbon.push_str(name);
+    }
+    super::tauri_impl::validate_shortcut(&carbon).ok()?;
+    let mut out = binding.clone();
+    out.current_binding = carbon;
+    Some(out)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn carbon_binding(_binding: &ShortcutBinding) -> Option<ShortcutBinding> {
+    None
+}
+
+/// Whether this binding is registered through Carbon, which Secure Input does not blind.
+pub fn on_carbon(app: &AppHandle, binding_id: &str) -> bool {
+    app.try_state::<HandyKeysState>()
+        .and_then(|state| {
+            state
+                .carbon
+                .lock()
+                .ok()
+                .map(|registered| registered.contains_key(binding_id))
+        })
+        .unwrap_or(false)
+}
+
 /// Validate a shortcut string for the HandyKeys implementation.
 /// HandyKeys is more permissive: allows modifier-only combos and the fn key.
 pub fn validate_shortcut(raw: &str) -> Result<(), String> {
@@ -483,7 +574,6 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
     }
 
     app.manage(state);
-    super::tap_watchdog::start(app);
     info!("handy-keys shortcuts initialized");
     Ok(())
 }
@@ -557,4 +647,33 @@ pub fn stop_handy_keys_recording(app: AppHandle) -> Result<(), String> {
     let result = state.stop_recording();
     super::resume_all_shortcuts(&app);
     result
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::*;
+
+    fn carbon(raw: &str) -> Option<String> {
+        let binding = ShortcutBinding {
+            id: "transcribe".into(),
+            name: String::new(),
+            description: String::new(),
+            default_binding: raw.into(),
+            current_binding: raw.into(),
+        };
+        carbon_binding(&binding).map(|b| b.current_binding)
+    }
+
+    #[test]
+    fn keyed_bindings_go_to_carbon_and_the_rest_stay_on_the_tap() {
+        assert_eq!(carbon("option+space").as_deref(), Some("option+space"));
+        assert_eq!(carbon("option_left+space").as_deref(), Some("option+space"));
+        assert_eq!(carbon("escape").as_deref(), Some("escape"));
+        assert_eq!(carbon("option+delete").as_deref(), Some("option+backspace"));
+        assert_eq!(carbon("forwarddelete").as_deref(), Some("delete"));
+        assert_eq!(carbon("fn"), None);
+        assert_eq!(carbon("fn+space"), None);
+        assert_eq!(carbon("option+shift"), None);
+        assert_eq!(carbon("option+mousemiddle"), None);
+    }
 }

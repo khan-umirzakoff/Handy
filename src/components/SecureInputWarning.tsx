@@ -42,16 +42,12 @@ const SecureInputWarning: React.FC = () => {
     };
   }, [refresh]);
 
-  // Only warn when the user is actually impacted: a binding is degraded
-  // (side-specific matching widened) or dead (e.g. fn+key), or they ran into
-  // the blocked shortcut recorder. When the fallback covers everything
-  // transparently — and nothing else surfaced — stay silent; the backend
-  // still logs.
+  // Only warn when the user is actually impacted: a binding cannot fire
+  // (e.g. fn+key), or they ran into the blocked shortcut recorder. Otherwise
+  // stay silent; the backend still logs.
   const impacted =
     status !== null &&
-    ((status.sustained &&
-      (status.degraded_bindings.length > 0 ||
-        status.uncovered_bindings.length > 0)) ||
+    ((status.sustained && status.uncovered_bindings.length > 0) ||
       status.recorder_blocked);
 
   // A dismissal lasts for the current episode only: once the condition
@@ -67,10 +63,7 @@ const SecureInputWarning: React.FC = () => {
     return null;
   }
 
-  const affectedCount = new Set([
-    ...status.uncovered_bindings,
-    ...status.degraded_bindings,
-  ]).size;
+  const affectedCount = status.uncovered_bindings.length;
   const countSuffix = affectedCount === 1 ? "one" : "other";
   const message =
     affectedCount > 0

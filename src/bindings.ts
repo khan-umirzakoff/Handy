@@ -1493,19 +1493,7 @@ enabled: boolean;
  */
 sustained: boolean; culprit_pid: number | null; culprit_name: string | null; 
 /**
- * Carbon fallback registrations are currently active
- */
-fallback_active: boolean; 
-/**
- * Binding ids shadow-registered with identical semantics
- */
-covered_bindings: string[]; 
-/**
- * Side-specific binding ids widened to match either side while shadowed
- */
-degraded_bindings: string[]; 
-/**
- * Binding ids that cannot fire at all (e.g. fn+key, registration failure)
+ * Binding ids that cannot fire while secure input is sustained (e.g. fn+key)
  */
 uncovered_bindings: string[]; 
 /**

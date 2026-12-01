@@ -1126,9 +1126,8 @@ pub fn run(cli_args: CliArgs) {
 
             initialize_core_logic(&app_handle);
 
-            // Secure Input monitor (macOS): detects stuck secure input that
-            // silently blocks keyed shortcuts, warns the user, and activates
-            // the Carbon fallback. See secure_input.rs and issue #1578.
+            // Secure Input monitor (macOS): detects stuck secure input and
+            // warns when it blocks a shortcut. See secure_input.rs and #1578.
             secure_input::init(&app_handle);
 
             // Populate the overlay-enabled cache from initial settings so the

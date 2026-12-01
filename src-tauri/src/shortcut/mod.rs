@@ -11,8 +11,7 @@
 
 mod handler;
 pub mod handy_keys;
-pub mod tap_check;
-pub mod tap_watchdog;
+pub mod tap_priority;
 pub mod tauri_impl;
 
 use log::{debug, error, info, warn};
@@ -73,9 +72,8 @@ static CANCEL_REGISTERED: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
 
 /// Register the cancel shortcut (called when recording starts)
 pub fn register_cancel_shortcut(app: &AppHandle) {
-    // Track recording lifecycle independently of the current implementation so
-    // switching implementations mid-recording cannot leave stale fallback state.
-    crate::secure_input::register_cancel_fallback(app);
+    // Secure Input counts Cancel as blocked only while a recording wants it.
+    crate::secure_input::set_cancel_requested(app, true);
 
     CANCEL_REQUESTED.store(true, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -83,7 +81,7 @@ pub fn register_cancel_shortcut(app: &AppHandle) {
 
 /// Unregister the cancel shortcut (called when recording stops)
 pub fn unregister_cancel_shortcut(app: &AppHandle) {
-    crate::secure_input::unregister_cancel_fallback(app);
+    crate::secure_input::set_cancel_requested(app, false);
 
     CANCEL_REQUESTED.store(false, Ordering::SeqCst);
     schedule_cancel_reconcile(app);
@@ -214,7 +212,7 @@ pub fn change_binding(
             b.current_binding = binding;
             settings.bindings.insert(id.clone(), b.clone());
             settings::write_settings(&app, settings);
-            crate::secure_input::reconcile_fallback(&app);
+            crate::secure_input::refresh_impact(&app);
             return Ok(BindingResponse {
                 success: true,
                 binding: Some(b.clone()),
@@ -263,9 +261,9 @@ pub fn change_binding(
     // Update the binding in the settings
     settings.bindings.insert(id, updated_binding.clone());
 
-    // Save the settings and synchronize any active Secure Input shadows.
+    // Save the settings and recheck what Secure Input blocks.
     settings::write_settings(&app, settings);
-    crate::secure_input::reconcile_fallback(&app);
+    crate::secure_input::refresh_impact(&app);
 
     // Return the updated binding
     Ok(BindingResponse {
@@ -393,16 +391,10 @@ pub fn change_keyboard_implementation_setting(
     settings.keyboard_implementation = new_impl;
     settings::write_settings(&app, settings);
 
-    // Carbon fallback registrations use the Tauri plugin. Remove them before
-    // registering the full Tauri implementation to avoid duplicate conflicts.
-    if new_impl == KeyboardImplementation::Tauri {
-        crate::secure_input::reconcile_fallback(&app);
-    }
-
     // Initialize new implementation if needed (HandyKeys needs state)
     if new_impl == KeyboardImplementation::HandyKeys && initialize_handy_keys_with_rollback(&app)? {
         // Shortcuts already registered during init.
-        crate::secure_input::reconcile_fallback(&app);
+        crate::secure_input::refresh_impact(&app);
         return Ok(ImplementationChangeResult {
             success: true,
             reset_bindings: vec![],
@@ -411,7 +403,7 @@ pub fn change_keyboard_implementation_setting(
 
     // Register all shortcuts with new implementation, resetting invalid ones
     let reset_bindings = register_all_shortcuts_for_implementation(&app, new_impl);
-    crate::secure_input::reconcile_fallback(&app);
+    crate::secure_input::refresh_impact(&app);
 
     // Emit event to notify frontend of the change
     let _ = app.emit(
@@ -578,7 +570,7 @@ fn initialize_handy_keys_with_rollback(app: &AppHandle) -> Result<bool, String> 
         let mut settings = settings::get_settings(app);
         settings.keyboard_implementation = KeyboardImplementation::Tauri;
         settings::write_settings(app, settings);
-        crate::secure_input::reconcile_fallback(app);
+        crate::secure_input::refresh_impact(app);
         tauri_impl::init_shortcuts(app);
         return Err(format!(
             "Failed to initialize HandyKeys: {}. Reverted to Tauri.",
@@ -1146,7 +1138,7 @@ pub fn change_post_process_enabled_setting(app: AppHandle, enabled: bool) -> Res
         }
     }
 
-    crate::secure_input::reconcile_fallback(&app);
+    crate::secure_input::refresh_impact(&app);
     Ok(())
 }
 
