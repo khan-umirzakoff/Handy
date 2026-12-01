@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Accessibilitat",
-        "why": "Perquè la drecera funcioni a totes les aplicacions i el Shivir pugui escriure el text on tingueu el cursor."
+        "why": "Perquè la drecera funcioni a totes les aplicacions i el Shivir pugui escriure el text on tingueu el cursor.",
+        "dragTitle": "Arrossegueu el Shivir a la llista de dalt",
+        "dragClose": "Tanca",
+        "dragInstruction": "A Configuració del Sistema, arrossegueu el Shivir a la llista o afegiu-lo amb +."
       },
       "errors": {
         "checkFailed": "No s'han pogut comprovar els permisos. Torneu-ho a provar.",

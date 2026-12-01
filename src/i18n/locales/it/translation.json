@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Accessibilità",
-        "why": "Così la tua scorciatoia funziona in ogni app e Shivir può scrivere il testo dove si trova il cursore."
+        "why": "Così la tua scorciatoia funziona in ogni app e Shivir può scrivere il testo dove si trova il cursore.",
+        "dragTitle": "Trascina Shivir nell'elenco qui sopra",
+        "dragClose": "Chiudi",
+        "dragInstruction": "In Impostazioni di Sistema, trascina Shivir nell'elenco o aggiungilo con +."
       },
       "errors": {
         "checkFailed": "Impossibile verificare i permessi. Riprova.",

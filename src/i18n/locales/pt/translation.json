@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Acessibilidade",
-        "why": "Para o seu atalho funcionar em todos os apps e o Shivir digitar o texto onde está o cursor."
+        "why": "Para o seu atalho funcionar em todos os apps e o Shivir digitar o texto onde está o cursor.",
+        "dragTitle": "Arraste o Shivir para a lista acima",
+        "dragClose": "Fechar",
+        "dragInstruction": "Em Ajustes do Sistema, arraste o Shivir para a lista ou adicione-o com +."
       },
       "errors": {
         "checkFailed": "Erro ao verificar permissões. Por favor, tente novamente.",

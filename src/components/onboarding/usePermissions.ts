@@ -26,6 +26,8 @@ export interface Permissions {
   allGranted: boolean;
   /** Asked once already: asking again opens the OS settings instead. */
   microphoneAsked: boolean;
+  /** Accessibility was asked with the drag panel, not the system prompt. */
+  accessibilityDrag: boolean;
   requestMicrophone: () => Promise<void>;
   requestAccessibility: () => Promise<void>;
 }
@@ -58,6 +60,7 @@ export const usePermissions = (preview: boolean): Permissions => {
     useState<PermissionStatus>("checking");
   const [needed, setNeeded] = useState(false);
   const [microphoneAsked, setMicrophoneAsked] = useState(false);
+  const [accessibilityDrag, setAccessibilityDrag] = useState(false);
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const errorCountRef = useRef(0);
 
@@ -219,7 +222,17 @@ export const usePermissions = (preview: boolean): Permissions => {
   const requestAccessibility = async () => {
     if (preview) return;
     try {
-      await requestAccessibilityPermission();
+      // The drag panel needs a real .app (not `tauri dev`); without one,
+      // fall back to the system prompt.
+      const drag = await commands.showAccessibilityDragHelper(
+        t("onboarding.permissions.accessibility.dragTitle"),
+        t("onboarding.permissions.accessibility.dragClose"),
+      );
+      if (drag.status === "error") {
+        console.warn("Accessibility drag helper unavailable:", drag.error);
+        await requestAccessibilityPermission();
+      }
+      setAccessibilityDrag(drag.status === "ok");
       setAccessibility("waiting");
       startPolling();
     } catch (error) {
@@ -259,6 +272,7 @@ export const usePermissions = (preview: boolean): Permissions => {
     needed,
     allGranted,
     microphoneAsked,
+    accessibilityDrag,
     requestMicrophone,
     requestAccessibility,
   };

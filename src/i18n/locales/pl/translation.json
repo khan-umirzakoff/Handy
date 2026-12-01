@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Dostępność",
-        "why": "Żeby Twój skrót działał w każdej aplikacji, a Shivir mogło wpisywać tekst tam, gdzie jest kursor."
+        "why": "Żeby Twój skrót działał w każdej aplikacji, a Shivir mogło wpisywać tekst tam, gdzie jest kursor.",
+        "dragTitle": "Przeciągnij Shivir na listę powyżej",
+        "dragClose": "Zamknij",
+        "dragInstruction": "W Ustawieniach systemowych przeciągnij Shivir na listę albo dodaj go przyciskiem +."
       },
       "errors": {
         "checkFailed": "Nie udało się sprawdzić uprawnień. Spróbuj ponownie.",

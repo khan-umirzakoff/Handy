@@ -870,6 +870,19 @@ async openMicrophonePrivacySettings() : Promise<Result<null, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Opens Accessibility settings with the drag panel. Errors when the panel
+ * can't work (not macOS, or not running from an `.app` bundle, as in
+ * `tauri dev`); the caller then falls back to the system prompt.
+ */
+async showAccessibilityDragHelper(title: string, closeLabel: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("show_accessibility_drag_helper", { title, closeLabel }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getAvailableMicrophones() : Promise<Result<AudioDevice[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_available_microphones") };

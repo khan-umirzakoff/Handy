@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Erişilebilirlik",
-        "why": "Kısayolunuz her uygulamada çalışsın ve Shivir metni imlecinizin bulunduğu yere yazabilsin diye."
+        "why": "Kısayolunuz her uygulamada çalışsın ve Shivir metni imlecinizin bulunduğu yere yazabilsin diye.",
+        "dragTitle": "Shivir'i yukarıdaki listeye sürükleyin",
+        "dragClose": "Kapat",
+        "dragInstruction": "Sistem Ayarları'nda Shivir'i listeye sürükleyin ya da + ile ekleyin."
       },
       "errors": {
         "checkFailed": "İzinler kontrol edilemedi. Lütfen tekrar deneyin.",

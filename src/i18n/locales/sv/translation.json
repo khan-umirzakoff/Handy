@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Hjälpmedel",
-        "why": "Så att din genväg fungerar i alla appar och Shivir kan skriva texten där markören står."
+        "why": "Så att din genväg fungerar i alla appar och Shivir kan skriva texten där markören står.",
+        "dragTitle": "Dra Shivir till listan ovanför",
+        "dragClose": "Stäng",
+        "dragInstruction": "Dra Shivir till listan i Systeminställningar, eller lägg till den med +."
       },
       "errors": {
         "checkFailed": "Misslyckades med att kontrollera behörigheter. Försök igen.",

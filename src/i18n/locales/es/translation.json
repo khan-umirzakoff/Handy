@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Accesibilidad",
-        "why": "Para que tu atajo funcione en cualquier app y Shivir pueda escribir el texto donde está tu cursor."
+        "why": "Para que tu atajo funcione en cualquier app y Shivir pueda escribir el texto donde está tu cursor.",
+        "dragTitle": "Arrastra Shivir a la lista de arriba",
+        "dragClose": "Cerrar",
+        "dragInstruction": "En Ajustes del Sistema, arrastra Shivir a la lista o añádelo con +."
       },
       "errors": {
         "checkFailed": "Error al verificar permisos. Por favor, inténtalo de nuevo.",

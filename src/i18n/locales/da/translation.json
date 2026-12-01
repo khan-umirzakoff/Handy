@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Hjælpemidler",
-        "why": "Så din genvej virker i alle apps, og Shivir kan skrive teksten dér, hvor din markør er."
+        "why": "Så din genvej virker i alle apps, og Shivir kan skrive teksten dér, hvor din markør er.",
+        "dragTitle": "Træk Shivir ind på listen ovenfor",
+        "dragClose": "Luk",
+        "dragInstruction": "Træk Shivir ind på listen i Systemindstillinger, eller tilføj den med +."
       },
       "errors": {
         "checkFailed": "Kunne ikke tjekke tilladelser. Prøv igen.",

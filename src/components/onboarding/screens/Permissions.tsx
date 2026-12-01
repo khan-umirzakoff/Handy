@@ -193,7 +193,11 @@ export const Permissions: React.FC<PermissionsProps> = ({
               status={permissions.accessibility}
               next={next === "accessibility"}
               action={t("onboarding.permissions.allow")}
-              instruction={turnOn}
+              instruction={
+                permissions.accessibilityDrag
+                  ? t("onboarding.permissions.accessibility.dragInstruction")
+                  : turnOn
+              }
               onRequest={permissions.requestAccessibility}
             />
           )}

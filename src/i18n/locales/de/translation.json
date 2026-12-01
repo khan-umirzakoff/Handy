@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Bedienungshilfen",
-        "why": "Damit dein Tastenkürzel in jeder App funktioniert und Shivir den Text dort eintippen kann, wo dein Cursor steht."
+        "why": "Damit dein Tastenkürzel in jeder App funktioniert und Shivir den Text dort eintippen kann, wo dein Cursor steht.",
+        "dragTitle": "Zieh Shivir in die Liste oben",
+        "dragClose": "Schließen",
+        "dragInstruction": "Zieh Shivir in den Systemeinstellungen in die Liste oder füge es mit + hinzu."
       },
       "errors": {
         "checkFailed": "Berechtigungsprüfung fehlgeschlagen. Bitte erneut versuchen.",

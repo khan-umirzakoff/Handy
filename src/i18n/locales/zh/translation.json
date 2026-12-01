@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "辅助功能",
-        "why": "这样快捷键在每个应用中都能使用，Shivir 也能把文字输入到光标所在的位置。"
+        "why": "这样快捷键在每个应用中都能使用，Shivir 也能把文字输入到光标所在的位置。",
+        "dragTitle": "将 Shivir 拖到上方列表中",
+        "dragClose": "关闭",
+        "dragInstruction": "在“系统设置”中将 Shivir 拖到列表里，或点按 + 添加。"
       },
       "errors": {
         "checkFailed": "检查权限失败。请重试。",

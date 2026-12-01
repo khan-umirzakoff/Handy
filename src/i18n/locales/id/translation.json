@@ -68,7 +68,10 @@
       },
       "accessibility": {
         "name": "Aksesibilitas",
-        "why": "Agar pintasan Anda berfungsi di semua aplikasi, dan Shivir dapat mengetik teks di tempat kursor Anda berada."
+        "why": "Agar pintasan Anda berfungsi di semua aplikasi, dan Shivir dapat mengetik teks di tempat kursor Anda berada.",
+        "dragTitle": "Seret Shivir ke daftar di atas",
+        "dragClose": "Tutup",
+        "dragInstruction": "Di Pengaturan Sistem, seret Shivir ke daftar, atau tambahkan dengan +."
       },
       "errors": {
         "checkFailed": "Gagal memeriksa izin. Silakan coba lagi.",
