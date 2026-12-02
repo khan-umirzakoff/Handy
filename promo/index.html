@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Shivir demo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Tokens from src/styles/shivir.css; the pill's numbers from pill/src/model.rs at 5x. */
+      :root {
+        --font:
+          -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui,
+          sans-serif;
+        --display:
+          -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui,
+          sans-serif;
+        --accent: #2a7385;
+        --canvas: #f4f3f0;
+        --ink: #161615;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+
+      /* 1. logo */
+      #s-logo {
+        background: #000;
+        z-index: 1;
+      }
+      #logo {
+        position: absolute;
+        left: 410px;
+        top: 409px;
+        width: 1100px;
+        height: 262px;
+      }
+      #logo img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* 2. dictation */
+      #s-dictate {
+        z-index: 2;
+        background:
+          radial-gradient(
+            1200px 700px at 50% 30%,
+            #ffffff 0%,
+            rgba(255, 255, 255, 0) 70%
+          ),
+          var(--canvas);
+      }
+      #card {
+        position: absolute;
+        left: 290px;
+        top: 150px;
+        width: 1340px;
+        height: 380px;
+        box-sizing: border-box;
+        padding: 64px 72px;
+        background: #fff;
+        border-radius: 48px;
+        box-shadow:
+          0 1px 0 rgba(0, 0, 0, 0.04),
+          0 40px 80px -32px rgba(30, 30, 20, 0.22);
+      }
+      #text {
+        position: relative;
+        font-family: var(--display);
+        font-size: 64px;
+        font-weight: 500;
+        line-height: 1.24;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+      #text .w {
+        display: inline-block;
+        opacity: 0;
+      }
+      #caret {
+        position: absolute;
+        left: 0;
+        top: 6px;
+        width: 5px;
+        height: 70px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      #send {
+        position: absolute;
+        right: 40px;
+        bottom: 40px;
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        background: #e9e8e4;
+        display: grid;
+        place-items: center;
+      }
+      #send svg {
+        width: 40px;
+        height: 40px;
+      }
+      #key {
+        position: absolute;
+        left: 470px;
+        top: 790px;
+        width: 180px;
+        height: 180px;
+        box-sizing: border-box;
+        border-radius: 36px;
+        background: linear-gradient(#ffffff, #f1f0ec);
+        border: 2px solid #dcdad3;
+        box-shadow:
+          0 10px 0 #cfcdc5,
+          0 24px 40px -12px rgba(0, 0, 0, 0.25);
+        display: grid;
+        place-items: center;
+        font-size: 64px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      #pill {
+        position: absolute;
+        left: 960px;
+        top: 880px;
+        width: 200px;
+        height: 40px;
+        box-sizing: border-box;
+        border-radius: 999px;
+        border: 4px solid rgba(255, 255, 255, 0.5);
+        background: rgba(0, 0, 0, 0.5);
+        overflow: hidden;
+      }
+      #pill > * {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+      }
+      #mic {
+        width: 80px;
+        height: 80px;
+        margin: -40px 0 0 -40px;
+        opacity: 0;
+      }
+      #wave {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 90px;
+        margin: -45px 0 0 -95px;
+        opacity: 0;
+      }
+      #wave i {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: #fff;
+      }
+      #spin {
+        width: 80px;
+        height: 80px;
+        margin: -40px 0 0 -40px;
+        opacity: 0;
+      }
+      #tip {
+        position: absolute;
+        left: 960px;
+        top: 690px;
+        padding: 0 52px;
+        height: 128px;
+        border-radius: 999px;
+        background: #000;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        font-size: 60px;
+        font-weight: 500;
+        white-space: nowrap;
+        opacity: 0;
+      }
+      #tip b {
+        font-weight: 800;
+      }
+
+      /* 3. hub */
+      #s-hub {
+        z-index: 3;
+        background: radial-gradient(
+          1400px 800px at 50% 110%,
+          #1c1d1f 0%,
+          #050505 70%
+        );
+        perspective: 1800px;
+      }
+      #hub-bg-light {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          1400px 800px at 50% 110%,
+          #ffffff 0%,
+          var(--canvas) 70%
+        );
+        opacity: 0;
+      }
+      #win {
+        position: absolute;
+        left: 180px;
+        top: 150px;
+        width: 1560px;
+        height: 794px;
+        border-radius: 32px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.1),
+          0 60px 120px -30px rgba(0, 0, 0, 0.7);
+        transform-origin: 50% 100%;
+      }
+      #win img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #win-light {
+        clip-path: inset(0 100% 0 0);
+      }
+
+      /* 4. end card */
+      #s-end {
+        z-index: 4;
+        background: #fff;
+      }
+      #tile {
+        position: absolute;
+        left: 830px;
+        top: 250px;
+        width: 260px;
+        height: 260px;
+        border-radius: 58px;
+        background: linear-gradient(#26272a, #050505);
+        box-shadow: 0 40px 70px -24px rgba(0, 0, 0, 0.45);
+        display: grid;
+        place-items: center;
+      }
+      #tile img {
+        width: 168px;
+      }
+      #word {
+        position: absolute;
+        left: 50%;
+        top: 580px;
+        width: 360px;
+        margin-left: -180px;
+      }
+      #tag {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 750px;
+        text-align: center;
+        font-family: var(--display);
+        font-size: 56px;
+        font-weight: 500;
+        color: #8a8984;
+        letter-spacing: -0.01em;
+      }
+      #tag span {
+        display: inline-block;
+        opacity: 0;
+      }
+      #tag .dark {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="shivir-demo"
+      data-start="0"
+      data-duration="15"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+    >
+      <section
+        id="s-logo"
+        class="clip scene"
+        data-start="0"
+        data-duration="3"
+        data-track-index="0"
+      >
+        <div id="logo">
+          <img id="wave-top" src="assets/wave-top.svg" alt="" />
+          <img id="wave-bottom" src="assets/wave-bottom.svg" alt="" />
+          <img id="wordmark" src="assets/wordmark.svg" alt="shivir" />
+        </div>
+      </section>
+
+      <section
+        id="s-dictate"
+        class="clip scene"
+        data-start="2.4"
+        data-duration="6.8"
+        data-track-index="1"
+      >
+        <div id="card">
+          <div id="text">
+            <span id="caret"></span><span class="w">Ertaga</span>
+            <span class="w">soat</span> <span class="w">oʻnda</span>
+            <span class="w">uchrashamiz,</span>
+            <span class="w">hujjatlarni</span> <span class="w">oʻzim</span>
+            <span class="w">olib</span> <span class="w">boraman.</span>
+          </div>
+          <div id="send">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </div>
+        </div>
+        <div id="key">fn</div>
+        <div id="tip">Gapiring <b>fn</b></div>
+        <div id="pill">
+          <svg
+            id="mic"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#fff"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+          </svg>
+          <div id="wave">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+            ><i></i>
+          </div>
+          <svg id="spin" viewBox="-12 -12 24 24"></svg>
+        </div>
+      </section>
+
+      <section
+        id="s-hub"
+        class="clip scene"
+        data-start="8.6"
+        data-duration="4.4"
+        data-track-index="2"
+      >
+        <div id="hub-bg-light"></div>
+        <div id="win">
+          <img id="win-dark" src="assets/hub-home-dark.png" alt="" />
+          <img id="win-light" src="assets/hub-home-light.png" alt="" />
+        </div>
+      </section>
+
+      <section
+        id="s-end"
+        class="clip scene"
+        data-start="12.5"
+        data-duration="2.5"
+        data-track-index="3"
+      >
+        <div id="tile"><img src="assets/mark.svg" alt="" /></div>
+        <img id="word" src="assets/wordmark-ink.svg" alt="shivir" />
+        <div id="tag">
+          <span>Gapiring.</span> <span class="dark">Shivir</span>
+          <span class="dark">yozadi.</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // A damped spring's step response as a GSAP ease; the tween lasts until it settles.
+      function spring(stiffness, damping) {
+        const w0 = Math.sqrt(stiffness);
+        const z = damping / (2 * w0);
+        const x =
+          z < 1
+            ? (t) => {
+                const wd = w0 * Math.sqrt(1 - z * z);
+                return (
+                  1 -
+                  Math.exp(-z * w0 * t) *
+                    (Math.cos(wd * t) + ((z * w0) / wd) * Math.sin(wd * t))
+                );
+              }
+            : (t) => 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+        let T = 0;
+        for (let t = 0; t < 4; t += 1 / 240)
+          if (Math.abs(1 - x(t)) > 0.002) T = t;
+        T += 1 / 240;
+        return { duration: T, ease: (p) => (p >= 1 ? 1 : x(p * T)) };
+      }
+      const snappy = spring(420, 32);
+      const bouncy = spring(260, 17);
+      const soft = spring(170, 26);
+      const smooth = "expo.out"; // --sv-ease, cubic-bezier(0.22, 1, 0.36, 1)
+
+      const tl = gsap.timeline({ paused: true });
+      const at = (sel, vars, t, sp = snappy) =>
+        tl.to(sel, { ...sp, ...vars }, t);
+
+      // ---- 1. logo: the two waves meet, then the wordmark slides out of the mark
+      tl.set("#logo", { x: 385 }, 0);
+      tl.fromTo(
+        "#wave-top",
+        { x: 140, opacity: 0 },
+        { x: 0, opacity: 1, ...bouncy },
+        0.15,
+      );
+      tl.fromTo(
+        "#wave-bottom",
+        { x: -140, opacity: 0 },
+        { x: 0, opacity: 1, ...bouncy },
+        0.23,
+      );
+      tl.fromTo("#logo", { scale: 0.82 }, { scale: 1, ...soft }, 0.15);
+      at("#logo", { x: 0 }, 0.85, soft);
+      tl.fromTo(
+        "#wordmark",
+        { clipPath: "inset(0 0 0 30%)", opacity: 0, x: -60 },
+        {
+          clipPath: "inset(0 0 0 0%)",
+          opacity: 1,
+          x: 0,
+          duration: 0.9,
+          ease: smooth,
+        },
+        0.95,
+      );
+      tl.to(
+        "#logo",
+        {
+          scale: 0.9,
+          opacity: 0,
+          filter: "blur(12px)",
+          duration: 0.5,
+          ease: "power2.in",
+        },
+        2.35,
+      );
+
+      // ---- 2. dictation: hover, hold fn, speak, release, text lands
+      tl.set(["#pill", "#tip"], { xPercent: -50, yPercent: -50 }, 0);
+      tl.fromTo(
+        "#s-dictate",
+        { clipPath: "circle(0% at 50% 81%)" },
+        {
+          clipPath: "circle(120% at 50% 81%)",
+          duration: 0.75,
+          ease: "power3.inOut",
+        },
+        2.4,
+      );
+      tl.fromTo(
+        "#card",
+        { y: 60, opacity: 0 },
+        { y: 0, opacity: 1, ...soft },
+        2.65,
+      );
+      tl.fromTo(
+        "#pill",
+        { opacity: 0, y: 30 },
+        { opacity: 1, y: 0, ...soft },
+        2.75,
+      );
+      // ready (hover): 50x30 at 5x
+      at(
+        "#pill",
+        {
+          width: 250,
+          height: 150,
+          backgroundColor: "#30302f",
+          borderColor: "#5b5b59",
+        },
+        3.2,
+      );
+      at("#mic", { opacity: 1, scale: 1 }, 3.25);
+      tl.fromTo(
+        "#tip",
+        { opacity: 0, scale: 0.7, y: 30 },
+        { opacity: 1, scale: 1, y: 0, ...bouncy },
+        3.35,
+      );
+      // hold fn
+      tl.fromTo(
+        "#key",
+        { opacity: 0, scale: 0.6, y: 20 },
+        { opacity: 1, scale: 1, y: 0, ...bouncy },
+        3.55,
+      );
+      tl.to(
+        "#key",
+        {
+          y: 10,
+          boxShadow: "0 0 0 #cfcdc5, 0 10px 20px -10px rgba(0,0,0,0.25)",
+          duration: 0.08,
+          ease: "power1.out",
+        },
+        4.0,
+      );
+      // ptt: 73x30 at 5x, black with the chrome border
+      at(
+        "#pill",
+        {
+          width: 365,
+          height: 150,
+          backgroundColor: "#000000",
+          borderColor: "#30302f",
+        },
+        4.02,
+        bouncy,
+      );
+      tl.to("#mic", { opacity: 0, scale: 0.5, duration: 0.12 }, 4.02);
+      tl.to("#wave", { opacity: 1, duration: 0.15 }, 4.06);
+      tl.to(
+        "#tip",
+        { opacity: 0, scale: 0.85, y: 20, duration: 0.18, ease: "power2.in" },
+        4.02,
+      );
+      // release: processing, 98x30 at 5x
+      tl.to(
+        "#key",
+        {
+          y: 0,
+          boxShadow: "0 10px 0 #cfcdc5, 0 24px 40px -12px rgba(0,0,0,0.25)",
+          duration: 0.12,
+          ease: "power2.out",
+        },
+        6.05,
+      );
+      at("#pill", { width: 490 }, 6.08, bouncy);
+      at("#wave", { x: -60, opacity: 0.45 }, 6.08);
+      at("#spin", { x: 160, opacity: 1 }, 6.1);
+      tl.to(
+        "#key",
+        { opacity: 0, scale: 0.8, duration: 0.3, ease: "power2.in" },
+        6.4,
+      );
+      // pasted: the pill rests again and the words land
+      at(
+        "#pill",
+        {
+          width: 200,
+          height: 40,
+          backgroundColor: "rgba(0,0,0,0.5)",
+          borderColor: "rgba(255,255,255,0.5)",
+        },
+        6.95,
+        soft,
+      );
+      tl.to(["#wave", "#spin"], { opacity: 0, duration: 0.12 }, 6.95);
+      tl.to("#caret", { opacity: 0, duration: 0.1 }, 6.95);
+      tl.fromTo(
+        "#text .w",
+        { opacity: 0, y: 26, filter: "blur(10px)" },
+        {
+          opacity: 1,
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.55,
+          ease: smooth,
+          stagger: 0.05,
+        },
+        7.0,
+      );
+      tl.to(
+        "#send",
+        { backgroundColor: "#161615", duration: 0.3, ease: "power2.out" },
+        7.55,
+      );
+      tl.fromTo("#send", { scale: 0.85 }, { scale: 1, ...bouncy }, 7.55);
+      tl.to(
+        "#s-dictate",
+        { scale: 0.94, y: -60, duration: 0.8, ease: "power3.inOut" },
+        8.5,
+      );
+
+      // ---- 3. the Hub rises, then turns light
+      tl.fromTo(
+        "#s-hub",
+        { clipPath: "inset(100% 0% 0% 0% round 64px)" },
+        {
+          clipPath: "inset(0% 0% 0% 0% round 0px)",
+          duration: 0.8,
+          ease: "power3.inOut",
+        },
+        8.6,
+      );
+      tl.fromTo(
+        "#win",
+        { y: 520, rotationX: 22, scale: 0.86 },
+        { y: 0, rotationX: 0, scale: 1, ...soft },
+        8.65,
+      );
+      tl.to(
+        "#win-light",
+        { clipPath: "inset(0 0% 0 0)", duration: 0.9, ease: "power3.inOut" },
+        10.6,
+      );
+      tl.to(
+        "#hub-bg-light",
+        { opacity: 1, duration: 0.9, ease: "power3.inOut" },
+        10.6,
+      );
+      tl.to(
+        "#win",
+        {
+          boxShadow:
+            "0 0 0 1px rgba(0,0,0,0.06), 0 60px 120px -30px rgba(40,40,30,0.35)",
+          duration: 0.9,
+        },
+        10.6,
+      );
+      tl.to("#win", { scale: 1.04, duration: 1.5, ease: "power1.inOut" }, 10.9);
+      tl.to(
+        "#win",
+        { y: -80, scale: 0.8, opacity: 0, duration: 0.5, ease: "power2.in" },
+        12.4,
+      );
+
+      // ---- 4. end card
+      tl.fromTo(
+        "#s-end",
+        { clipPath: "circle(0% at 50% 36%)" },
+        {
+          clipPath: "circle(120% at 50% 36%)",
+          duration: 0.7,
+          ease: "power3.inOut",
+        },
+        12.5,
+      );
+      tl.fromTo(
+        "#tile",
+        { scale: 0.3, rotation: -12, y: 80 },
+        { scale: 1, rotation: 0, y: 0, ...bouncy },
+        12.6,
+      );
+      tl.fromTo(
+        "#word",
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, ...soft },
+        12.85,
+      );
+      tl.fromTo(
+        "#tag span",
+        { opacity: 0, y: 30, filter: "blur(8px)" },
+        {
+          opacity: 1,
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.6,
+          ease: smooth,
+          stagger: 0.12,
+        },
+        13.15,
+      );
+      tl.to("#s-end", { scale: 1.03, duration: 2.3, ease: "power1.out" }, 12.7);
+
+      // ---- procedural layer: waveform, spinner and caret, as pure functions of time.
+      // Seek suppresses onUpdate, so a tweened property's setter paints each frame.
+      const bars = [...document.querySelectorAll("#wave i")];
+      const spin = document.getElementById("spin");
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        const l = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "line",
+        );
+        l.setAttribute("x1", (Math.sin(a) * 5).toFixed(2));
+        l.setAttribute("y1", (-Math.cos(a) * 5).toFixed(2));
+        l.setAttribute("x2", (Math.sin(a) * 10).toFixed(2));
+        l.setAttribute("y2", (-Math.cos(a) * 10).toFixed(2));
+        l.setAttribute("stroke", "#b9b6d6");
+        l.setAttribute("stroke-width", "2.6");
+        l.setAttribute("stroke-linecap", "round");
+        l.setAttribute("opacity", (0.25 + (0.75 * k) / 7).toFixed(2));
+        spin.appendChild(l);
+      }
+      const caret = document.getElementById("caret");
+      // pill/src/view.rs: bulge(), bar_delay() and the §3.3 ripple keyframes
+      const bulge = (i) => Math.max(0, 1 - (4.5 - i) ** 2 / 48);
+      const delay = (i) => 0.1 * (i < 5 ? i : i - 10);
+      const STOPS = [
+        [0, 1],
+        [0.2, 1.2],
+        [0.4, 1.5],
+        [0.8, 1.1],
+        [0.9, 1.3],
+        [1, 1],
+      ];
+      const inOut = (p) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+      const ripple = (p) => {
+        p = ((p % 1) + 1) % 1;
+        for (let s = 1; s < STOPS.length; s++) {
+          const [x0, y0] = STOPS[s - 1];
+          const [x1, y1] = STOPS[s];
+          if (p <= x1) return y0 + (y1 - y0) * inOut((p - x0) / (x1 - x0));
+        }
+        return 1;
+      };
+      const SPEAK = [4.1, 6.0];
+      const level = (t) => {
+        const [a, b] = SPEAK;
+        if (t < a || t > b) return 0;
+        const env = Math.min(1, (t - a) / 0.15, (b - t) / 0.2);
+        const syll = Math.abs(
+          Math.sin(Math.PI * 2 * 2.6 * t) * 0.65 +
+            Math.sin(Math.PI * 2 * 6.1 * t + 1.3) * 0.35,
+        );
+        const breath = 0.75 + 0.25 * Math.sin(Math.PI * 2 * 0.7 * t);
+        return env * Math.min(1, 0.2 + syll * breath);
+      };
+      function paint(t) {
+        const lv = level(t);
+        bars.forEach((el, i) => {
+          const h = 10 + 80 * lv * bulge(i) * (ripple(t - delay(i)) / 1.5);
+          el.style.height = Math.min(90, h).toFixed(1) + "px";
+        });
+        spin.style.transform = `rotate(${Math.floor((t / 1.1) * 8) * 45}deg)`;
+        caret.style.visibility = Math.floor(t * 1.8) % 2 ? "hidden" : "visible";
+      }
+      const driver = { _t: 0 };
+      Object.defineProperty(driver, "t", {
+        get() {
+          return this._t;
+        },
+        set(v) {
+          this._t = v;
+          paint(v);
+        },
+      });
+      tl.to(driver, { t: 15, duration: 15, ease: "none", lazy: false }, 0);
+      paint(0);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["shivir-demo"] = tl;
+    </script>
+  </body>
+</html>

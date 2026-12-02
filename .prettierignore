@@ -19,3 +19,7 @@ src-tauri/src/catalog/catalog.json
 # Misc
 .DS_Store
 *.log
+
+# HyperFrames working state
+promo/.hyperframes
+promo/out
