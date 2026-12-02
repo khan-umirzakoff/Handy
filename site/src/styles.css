@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Shivir's tokens (desktop src/styles/shivir.css): the platform face, warm canvas, one teal. */
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable",
+    "Segoe UI", system-ui, sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --color-canvas: #f4f3f0;
+  --color-ink: #161615;
+  --color-ink-2: #6b6a65;
+  --color-teal: #2a7385;
+  --ease-sv: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --accent: #161615;
+  --accent-foreground: #ffffff;
+  --focus: #2a7385;
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
