@@ -559,7 +559,14 @@
       );
       at("#pill", { width: 490 }, 6.08, bouncy);
       at("#wave", { x: -60, opacity: 0.45 }, 6.08);
-      at("#spin", { x: 160, opacity: 1 }, 6.1);
+      // The spinner sits at the right from the start, as in the pill; only the dots slide.
+      tl.set("#spin", { x: 160 }, 0);
+      tl.fromTo(
+        "#spin",
+        { opacity: 0, scale: 0.6 },
+        { opacity: 1, scale: 1, ...snappy },
+        6.12,
+      );
       tl.to(
         "#key",
         { opacity: 0, scale: 0.8, duration: 0.3, ease: "power2.in" },
@@ -688,7 +695,9 @@
       // ---- procedural layer: waveform, spinner and caret, as pure functions of time.
       // Seek suppresses onUpdate, so a tweened property's setter paints each frame.
       const bars = [...document.querySelectorAll("#wave i")];
-      const spin = document.getElementById("spin");
+      // Ticks rotate inside a group: GSAP owns the svg's own transform (x, scale).
+      const spin = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      document.getElementById("spin").appendChild(spin);
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
         const l = document.createElementNS(
@@ -745,7 +754,10 @@
           const h = 10 + 80 * lv * bulge(i) * (ripple(t - delay(i)) / 1.5);
           el.style.height = Math.min(90, h).toFixed(1) + "px";
         });
-        spin.style.transform = `rotate(${Math.floor((t / 1.1) * 8) * 45}deg)`;
+        spin.setAttribute(
+          "transform",
+          `rotate(${Math.floor((t / 1.1) * 8) * 45})`,
+        );
         caret.style.visibility = Math.floor(t * 1.8) % 2 ? "hidden" : "visible";
       }
       const driver = { _t: 0 };
