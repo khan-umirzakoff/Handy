@@ -687,8 +687,10 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                     : t("settings.history.save")}
                 </Label>
               </Dropdown.Item>
+              {/* Keyed apart: React Aria throws if one item's id changes. */}
               {retrying ? (
                 <Dropdown.Item
+                  key="cancel"
                   id="cancel"
                   textValue={t("settings.history.cancelTranscription")}
                 >
@@ -697,6 +699,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
                 </Dropdown.Item>
               ) : (
                 <Dropdown.Item
+                  key="retry"
                   id="retry"
                   textValue={t("settings.history.retranscribe")}
                 >
