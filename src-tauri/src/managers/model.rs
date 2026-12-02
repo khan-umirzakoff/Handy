@@ -1388,7 +1388,7 @@ impl ModelManager {
             || match &model.source {
                 ModelSource::HuggingFace { repo_id, .. } => {
                     Self::is_catalog_alternate_quant(repo_id, &model.filename)
-                        || crate::catalog::is_unpublished(repo_id)
+                        || crate::catalog::listed_only_on_disk(repo_id)
                 }
                 _ => false,
             }
@@ -3308,8 +3308,8 @@ mod tests {
             ModelManager::catalog_id_for_moved_file(&selection_models, "model-Q8_0"),
             None
         );
-        // Until the upload, an Uzbek entry goes with its file.
-        assert!(ModelManager::disappears_when_missing(&kotib_info));
+        // Uploaded, an Uzbek entry stays to be downloaded again.
+        assert!(!ModelManager::disappears_when_missing(&kotib_info));
 
         // The default rendered through the per-file path matches to_model_info,
         // so seeded entries and discovered defaults can never diverge.

@@ -167,7 +167,7 @@
   "selected_channel": null,
   "selected_language": "auto",
   "selected_microphone": null,
-  "selected_model": "shivir/zehnova-uzbek-stt-gguf/zehnova-uzbek-stt-Q8_0.gguf",
+  "selected_model": "KhanUmirzakoff/zehnova-uzbek-stt-gguf/zehnova-uzbek-stt-Q8_0.gguf",
   "selected_output_device": null,
   "settings_schema_version": 2,
   "shortcut_activation": "hold_or_toggle",

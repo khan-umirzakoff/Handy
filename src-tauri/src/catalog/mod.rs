@@ -502,12 +502,15 @@ pub fn file_in_catalog(
     })
 }
 
-/// Whether a catalog repo has no uploaded files yet, so its entry may only
-/// stand for a file already on disk.
-pub fn is_unpublished(repo_id: &str) -> bool {
+/// Whether a catalog repo's entry may only stand for a file already on disk:
+/// ours before its upload, and every Handy model, since Shivir offers only its
+/// own Uzbek models for download (an Uzbek speaker shouldn't hunt through
+/// Handy's English-first list). Handy's stay in the catalog so a copy already
+/// on disk keeps its full entry.
+pub fn listed_only_on_disk(repo_id: &str) -> bool {
     ROOT.models
         .iter()
-        .any(|m| m.unpublished && m.repository == repo_id)
+        .any(|m| m.repository == repo_id && (m.unpublished || !m.shivir))
 }
 
 /// Editorial recommended rank keyed by descriptor id (the same id the model
@@ -695,7 +698,7 @@ mod tests {
             .expect("a local Kotib file is recognised as the catalog model");
         assert_eq!(
             desc.id,
-            "shivir/kotib-uzbek-stt-v1-gguf/kotib-uzbek-stt-v1-Q8_0.gguf"
+            "KhanUmirzakoff/kotib-uzbek-stt-v1-gguf/kotib-uzbek-stt-v1-Q8_0.gguf"
         );
         assert_eq!(file.quant, "Q8_0");
         assert_eq!(
@@ -704,9 +707,8 @@ mod tests {
         );
         assert!(desc.recommended);
         assert!(offers_language("uz"));
-        // Placeholder repos until the upload: never offered for download.
-        assert!(is_unpublished("shivir/kotib-uzbek-stt-v1-gguf"));
-        assert!(!is_unpublished("handy-computer/whisper-medium-gguf"));
+        // Handy's are never offered for download; ours are once uploaded.
+        assert!(listed_only_on_disk("handy-computer/whisper-medium-gguf"));
         for id in [
             "rubaistt-v2-medium",
             "kotib-uzbek-stt-v1",
@@ -715,6 +717,7 @@ mod tests {
         ] {
             let m = transcription_models().find(|m| m.id == id).unwrap();
             assert!(m.shivir && m.is_offered(), "{id}");
+            assert_eq!(listed_only_on_disk(&m.repository), m.unpublished, "{id}");
             assert!(ROOT.results.contains_key(id), "{id}: no results entry");
         }
         // Uzbek leads the list.
