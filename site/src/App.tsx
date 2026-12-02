@@ -2,11 +2,13 @@ import { useRef, useState, type ReactNode } from "react";
 import {
   AnimatePresence,
   motion,
+  useMotionTemplate,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useTransform,
 } from "motion/react";
-import { buttonVariants, Kbd, Tabs } from "@heroui/react";
+import { buttonVariants, Tabs } from "@heroui/react";
 import {
   AppWindow,
   Download,
@@ -17,6 +19,8 @@ import {
   WifiOff,
 } from "lucide-react";
 import { Link001 } from "@/components/ui/skiper-ui/skiper40";
+import { ProgressiveBlur } from "@/components/ui/skiper-ui/skiper41";
+import { StepStack } from "@/components/StepStack";
 import { Logo, Mark } from "@/components/Brand";
 import { PillDemo } from "@/components/PillDemo";
 import { cn } from "@/lib/utils";
@@ -62,6 +66,49 @@ function DownloadButton({ className }: { className?: string }) {
       <Download className="size-5" />
       macOS uchun yuklab olish
     </a>
+  );
+}
+
+/** A slim bar with the download button once the hero has scrolled away. */
+function StickyBar() {
+  const { scrollY } = useScroll();
+  const [shown, setShown] = useState(false);
+  // After the black hero has left the screen: the blur over it reads as a grey smear.
+  useMotionValueEvent(scrollY, "change", (y) =>
+    setShown(y > (document.querySelector("header")?.offsetHeight ?? 640)),
+  );
+  return (
+    <AnimatePresence>
+      {shown && (
+        <motion.div
+          className="fixed inset-x-0 top-0 z-50"
+          initial={{ y: -80, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -80, opacity: 0 }}
+          transition={soft}
+        >
+          <ProgressiveBlur
+            position="top"
+            backgroundColor="#f4f3f0"
+            height="112px"
+            blurAmount="8px"
+          />
+          <div className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+            <Logo className="h-6 text-ink" />
+            <a
+              href={DOWNLOAD}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "h-10 gap-2 rounded-full bg-ink px-5 text-white hover:bg-ink/85",
+              )}
+            >
+              <Download className="size-4" />
+              Yuklab olish
+            </a>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -138,65 +185,6 @@ function Film() {
           aria-label="Shivir qanday ishlashi"
         />
       </motion.div>
-    </section>
-  );
-}
-
-const STEPS = [
-  {
-    visual: (
-      <Kbd className="h-16 min-w-20 rounded-2xl border border-black/10 bg-white px-5 text-3xl font-semibold text-ink shadow-[0_5px_0_rgba(0,0,0,0.1)]">
-        <Kbd.Content>fn</Kbd.Content>
-      </Kbd>
-    ),
-    label: "Bosib turing",
-  },
-  {
-    visual: (
-      <span className="flex h-16 items-center gap-1.5">
-        {[0.35, 0.6, 0.9, 1, 0.75, 0.5, 0.3].map((v, i) => (
-          <motion.span
-            key={i}
-            className="w-2 rounded-full bg-ink"
-            animate={{ height: [16, 56 * v, 16] }}
-            transition={{
-              duration: 1.1,
-              repeat: Infinity,
-              delay: i * 0.1,
-              ease: "easeInOut",
-            }}
-          />
-        ))}
-      </span>
-    ),
-    label: "Gapiring",
-  },
-  {
-    visual: (
-      <span className="flex h-16 items-center font-display text-4xl font-semibold text-ink">
-        Aa
-        <span className="ml-1 h-11 w-1 animate-pulse rounded bg-teal motion-reduce:animate-none" />
-      </span>
-    ),
-    label: "Matn tayyor",
-  },
-];
-
-function Steps() {
-  return (
-    <section className="mx-auto grid max-w-6xl gap-4 px-4 md:grid-cols-3 md:gap-6">
-      {STEPS.map((step, i) => (
-        <Reveal
-          key={step.label}
-          delay={i * 0.08}
-          className="flex flex-col items-center gap-6 rounded-[32px] bg-white px-6 py-10 md:py-12"
-        >
-          {step.visual}
-          <span className="font-display text-2xl font-semibold tracking-tight">
-            {step.label}
-          </span>
-        </Reveal>
-      ))}
     </section>
   );
 }
@@ -312,16 +300,47 @@ function Install() {
   );
 }
 
+/** The logo, tipped back in 3D, standing up as the page ends. After Skiper UI's skiper28. */
+function BigLogo() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end end"],
+  });
+  const tilt = useTransform(scrollYProgress, [0, 1], [60, 0]);
+  const lift = useTransform(scrollYProgress, [0, 1], [140, 0]);
+  const transform = useMotionTemplate`rotateX(${tilt}deg) translateY(${lift}px)`;
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="mx-auto max-w-6xl overflow-hidden px-6 pt-16"
+      style={{ perspective: "900px" }}
+    >
+      <motion.div
+        style={reduce ? undefined : { transform, transformOrigin: "50% 100%" }}
+      >
+        <Logo className="w-full text-ink" />
+      </motion.div>
+    </div>
+  );
+}
+
 function Footer() {
   return (
-    <footer className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-6 pb-16 text-ink-2 md:flex-row md:justify-between">
-      <Logo className="h-6 text-ink" />
-      <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
-        <Link001 href={REPO}>GitHub</Link001>
-        <Link001 href="https://github.com/cjpais/Handy">
-          Handy asosida · MIT
+    <footer className="pb-12">
+      <BigLogo />
+      <div className="mx-auto mt-12 flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-6 text-sm text-ink-2 md:justify-between">
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+          <Link001 href={REPO}>GitHub</Link001>
+          <Link001 href="https://github.com/cjpais/Handy">
+            Handy asosida · MIT
+          </Link001>
+        </div>
+        <Link001 href="https://skiper-ui.com" className="text-xs text-ink-2/70">
+          UI: Skiper UI
         </Link001>
-        <Link001 href="https://skiper-ui.com">Havolalar: Skiper UI</Link001>
       </div>
     </footer>
   );
@@ -330,11 +349,12 @@ function Footer() {
 export function App() {
   return (
     <>
+      <StickyBar />
       <Hero />
       <main>
         <Playground />
         <Film />
-        <Steps />
+        <StepStack />
         <Hub />
         <Facts />
         <Install />

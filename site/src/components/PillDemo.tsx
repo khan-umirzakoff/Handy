@@ -5,7 +5,7 @@ import {
   useAnimationFrame,
   useReducedMotion,
 } from "motion/react";
-import { Mic } from "lucide-react";
+import { Mic, Pointer } from "lucide-react";
 
 type State = "rest" | "talk" | "busy";
 
@@ -43,12 +43,12 @@ export function PillDemo() {
   const reduce = useReducedMotion();
   const s = useScale();
   const [state, setState] = useState<State>("rest");
-  const [hover, setHover] = useState(false);
   const [said, setSaid] = useState(-1);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const timer = useRef(0);
 
-  const look = state === "rest" && hover ? "ready" : state;
+  // On the web the pill waits in its "ready" look: the thin resting bar reads as decoration.
+  const look = state === "rest" ? "ready" : state;
   const [w, h, bg, border] = LOOK[look];
 
   const start = () => {
@@ -94,7 +94,7 @@ export function PillDemo() {
   const sentence = said >= 0 ? SENTENCES[said % SENTENCES.length] : null;
 
   return (
-    <div className="flex w-full flex-col items-center gap-24 md:gap-28">
+    <div className="flex w-full flex-col items-center gap-16 md:gap-20">
       <div className="min-h-44 w-full max-w-3xl rounded-[32px] bg-white p-7 text-left shadow-[0_30px_60px_-30px_rgba(30,30,20,0.25)] md:min-h-56 md:p-10">
         <p
           className="font-display text-2xl font-medium leading-snug tracking-tight text-ink md:text-4xl"
@@ -123,19 +123,15 @@ export function PillDemo() {
       </div>
 
       <div className="relative flex flex-col items-center">
-        <AnimatePresence>
-          {state === "rest" && (
-            <motion.span
-              className="pointer-events-none absolute bottom-full mb-4 rounded-full bg-black px-5 py-2.5 text-base font-medium whitespace-nowrap text-white md:text-lg"
-              initial={{ opacity: 0, y: 8, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 6, scale: 0.95 }}
-              transition={spring}
-            >
-              Bosib turing
-            </motion.span>
-          )}
-        </AnimatePresence>
+        {state === "rest" && !reduce && (
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 rounded-full border-2 border-ink/25"
+            style={{ width: w * s, height: h * s }}
+            animate={{ scale: [1, 1.35], opacity: [0.8, 0] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeOut" }}
+          />
+        )}
 
         <motion.button
           type="button"
@@ -149,19 +145,15 @@ export function PillDemo() {
             borderColor: border,
           }}
           transition={reduce ? { duration: 0 } : spring}
-          onPointerEnter={() => setHover(true)}
-          onPointerLeave={() => setHover(false)}
+          whileHover={{ scale: 1.06 }}
+          whileTap={{ scale: 0.97 }}
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             start();
           }}
           onPointerUp={stop}
           onPointerCancel={stop}
-          onFocus={() => setHover(true)}
-          onBlur={() => {
-            setHover(false);
-            stop();
-          }}
+          onBlur={stop}
           onKeyDown={(e) => {
             if ((e.key === " " || e.key === "Enter") && !e.repeat) {
               e.preventDefault();
@@ -245,6 +237,16 @@ export function PillDemo() {
             )}
           </AnimatePresence>
         </motion.button>
+        <p className="mt-6 flex items-center gap-2 text-base font-medium text-ink-2 md:text-lg">
+          <motion.span
+            className="inline-flex"
+            animate={reduce ? undefined : { y: [0, 3, 0], scale: [1, 0.88, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <Pointer className="size-5" strokeWidth={2} />
+          </motion.span>
+          {state === "talk" ? "Gapiring…" : "Bosib turing"}
+        </p>
       </div>
     </div>
   );
