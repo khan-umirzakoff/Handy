@@ -24,7 +24,6 @@ src = (BRAND / "shivir-mark.svg").read_text()
 MARK_W, MARK_H = map(float, re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', src).groups())
 MARK_D = re.search(r'<path d="([^"]+)"', src).group(1)
 
-FIRUZA = "#36D6C3"  # research/hub-design.md: --brand, the mark on a dark tile
 FIRUZA_INK = "#128A7C"  # firuza dark enough for light Linux panels (4.2:1 on white)
 
 
@@ -47,22 +46,19 @@ def app_icon(full_bleed):
     # square variant fills the canvas, since iOS and Android mask it themselves.
     # The faint inner edge keeps the dark tile visible in a dark Dock.
     tile = (
-        '<rect width="1024" height="1024" fill="url(#tile)"/>'
+        '<rect width="1024" height="1024" fill="#000"/>'
         if full_bleed
-        else '<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)" filter="url(#shadow)"/>'
+        else '<rect x="100" y="100" width="824" height="824" rx="185" fill="#000" filter="url(#shadow)"/>'
         '<rect x="101" y="101" width="822" height="822" rx="184" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="2"/>'
     )
     # 556 keeps the mark readable at 16 px; 560 keeps the square's wave tips inside Android's circle.
     w = 560 if full_bleed else 556
+    # The owner's choice: a white mark on flat black (a dark gradient bands at 8 bits).
     defs = (
-        '<linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">'
-        '<stop offset="0" stop-color="#24282c"/><stop offset="1" stop-color="#0e1012"/></linearGradient>'
-        f'<linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="0" y1="{512 - w * 0.4}" x2="0" y2="{512 + w * 0.4}">'
-        f'<stop offset="0" stop-color="#5ce6d6"/><stop offset="1" stop-color="{FIRUZA}"/></linearGradient>'
         '<filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">'
         '<feDropShadow dx="0" dy="10" stdDeviation="5" flood-opacity="0.3"/></filter>'
     )
-    return svg(1024, tile + mark(w, 512, 512, 'fill="url(#ink)"'), defs)
+    return svg(1024, tile + mark(w, 512, 512, 'fill="#fff"'), defs)
 
 
 def circle(cx, cy, r):
