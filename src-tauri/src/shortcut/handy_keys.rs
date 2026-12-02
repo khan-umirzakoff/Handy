@@ -260,6 +260,13 @@ impl HandyKeysState {
                         .lock()
                         .map_err(|_| "Failed to lock carbon")?
                         .insert(binding.id.clone(), carbon);
+                    // Carbon matches modifiers exactly, so the combo pressed while fn
+                    // (the default dictation key) is held never reaches it: Escape
+                    // during a held dictation. The tap hears that variant instead.
+                    let with_fn = format!("fn+{}", binding.current_binding);
+                    if let Err(e) = self.tap_register(&binding.id, &with_fn) {
+                        warn!("Couldn't listen for '{with_fn}': {e}");
+                    }
                     return Ok(());
                 }
                 Err(e) => warn!(
@@ -269,13 +276,17 @@ impl HandyKeysState {
                 ),
             }
         }
+        self.tap_register(&binding.id, &binding.current_binding)
+    }
+
+    fn tap_register(&self, binding_id: &str, hotkey_string: &str) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
         self.command_sender
             .lock()
             .map_err(|_| "Failed to lock command_sender")?
             .send(ManagerCommand::Register {
-                binding_id: binding.id.clone(),
-                hotkey_string: binding.current_binding.clone(),
+                binding_id: binding_id.to_string(),
+                hotkey_string: hotkey_string.to_string(),
                 response: tx,
             })
             .map_err(|_| "Failed to send register command")?;
@@ -291,9 +302,10 @@ impl HandyKeysState {
             .lock()
             .map_err(|_| "Failed to lock carbon")?
             .remove(&binding.id);
-        if let Some(carbon) = carbon {
-            return super::tauri_impl::unregister_shortcut(&self.app, carbon);
-        }
+        let carbon_result = carbon.map_or(Ok(()), |carbon| {
+            super::tauri_impl::unregister_shortcut(&self.app, carbon)
+        });
+        // Also drops a Carbon binding's fn variant; a no-op when the tap has nothing.
         let (tx, rx) = mpsc::channel();
         self.command_sender
             .lock()
@@ -304,8 +316,10 @@ impl HandyKeysState {
             })
             .map_err(|_| "Failed to send unregister command")?;
 
-        rx.recv()
-            .map_err(|_| "Failed to receive unregister response")?
+        let tap_result = rx
+            .recv()
+            .map_err(|_| "Failed to receive unregister response")?;
+        carbon_result.and(tap_result)
     }
 
     /// Start recording mode for a specific binding
