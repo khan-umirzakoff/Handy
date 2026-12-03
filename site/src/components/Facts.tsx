@@ -5,7 +5,14 @@ import {
   useInView,
   useReducedMotion,
 } from "motion/react";
-import { Code2, Mail, MessageCircle, NotebookPen, Plane } from "lucide-react";
+import {
+  Gift,
+  Mail,
+  MessageCircle,
+  NotebookPen,
+  Plane,
+  Sparkles,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -163,31 +170,31 @@ function AnyApp({ live }: { live: boolean }) {
   );
 }
 
-/** Code lines writing themselves: anyone can read how Shivir works. */
-function OpenSource() {
-  const lines: [number, string][] = [
-    [0.5, "bg-teal/60"],
-    [0.85, "bg-ink/15"],
-    [0.6, "bg-ink/15"],
-    [0.35, "bg-ink/15"],
-  ];
+/** A gift that wiggles: free, nothing asked in return. */
+function Free({ live }: { live: boolean }) {
+  const loop = { duration: 1.4, repeat: Infinity, repeatDelay: 1.4 };
   return (
     <span
-      className="flex w-full max-w-60 flex-col gap-2.5 rounded-2xl bg-canvas p-4"
+      className="relative grid size-28 place-items-center rounded-[28px] bg-canvas md:size-32"
       aria-hidden="true"
     >
-      <Code2 className="mb-1 size-5 text-teal" strokeWidth={2} />
-      {lines.map(([w, tone], i) => (
-        <motion.span
-          key={i}
-          className={cn("h-2.5 origin-left rounded-full", tone)}
-          style={{ width: `${w * 100}%` }}
-          initial={{ scaleX: 0 }}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, ease, delay: 0.2 + i * 0.15 }}
-        />
-      ))}
+      <motion.span
+        animate={
+          live ? { rotate: [0, -8, 8, -4, 0], y: [0, -6, 0, 0, 0] } : undefined
+        }
+        transition={loop}
+      >
+        <Gift className="size-14 text-teal md:size-16" strokeWidth={1.6} />
+      </motion.span>
+      <motion.span
+        className="absolute top-4 right-4"
+        animate={
+          live ? { opacity: [0, 1, 0], scale: [0.6, 1, 0.6] } : undefined
+        }
+        transition={loop}
+      >
+        <Sparkles className="size-5 text-teal/70" strokeWidth={2} />
+      </motion.span>
     </span>
   );
 }
@@ -218,8 +225,8 @@ export function Facts() {
       >
         <AnyApp live={live} />
       </Tile>
-      <Tile small label="Ochiq kod" className="h-64 bg-white md:h-auto">
-        <OpenSource />
+      <Tile small label="Bepul" className="h-64 bg-white md:h-auto">
+        <Free live={live} />
       </Tile>
     </section>
   );
