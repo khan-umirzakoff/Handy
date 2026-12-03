@@ -299,11 +299,17 @@ function Footer() {
       <div className="mx-auto mt-12 flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-6 text-sm text-ink-2 md:justify-between">
         <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           <Link001 href={REPO}>GitHub</Link001>
-          <Link001 href="https://github.com/cjpais/Handy">
+          <Link001
+            href="https://github.com/cjpais/Handy"
+            className="text-xs text-ink-2/70"
+          >
             Handy asosida · MIT
           </Link001>
         </div>
-        <Link001 href="https://skiper-ui.com" className="text-xs text-ink-2/70">
+        <Link001
+          href="https://skiper-ui.com"
+          className="text-[11px] text-ink-2/60"
+        >
           UI: Skiper UI
         </Link001>
       </div>
