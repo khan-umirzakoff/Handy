@@ -9,20 +9,13 @@ import {
   useTransform,
 } from "motion/react";
 import { buttonVariants, Tabs } from "@heroui/react";
-import {
-  AppWindow,
-  Download,
-  FolderDown,
-  Gift,
-  Languages,
-  ShieldCheck,
-  WifiOff,
-} from "lucide-react";
+import { Download, FolderDown, ShieldCheck } from "lucide-react";
 import { Link001 } from "@/components/ui/skiper-ui/skiper40";
 import { ProgressiveBlur } from "@/components/ui/skiper-ui/skiper41";
-import { StepStack } from "@/components/StepStack";
 import { Logo, Mark } from "@/components/Brand";
 import { PillDemo } from "@/components/PillDemo";
+import { StepsExpand } from "@/components/StepsExpand";
+import { Facts } from "@/components/Facts";
 import { cn } from "@/lib/utils";
 
 const REPO = "https://github.com/khan-umirzakoff/shivir";
@@ -233,34 +226,6 @@ function Hub() {
   );
 }
 
-const FACTS = [
-  { icon: WifiOff, label: "Internetsiz" },
-  { icon: Languages, label: "Oʻzbekcha" },
-  { icon: AppWindow, label: "Har qanday ilovada" },
-  { icon: Gift, label: "Bepul" },
-];
-
-function Facts() {
-  return (
-    <section className="mx-auto grid max-w-6xl grid-cols-2 gap-4 px-4 md:grid-cols-4 md:gap-6">
-      {FACTS.map(({ icon: Icon, label }, i) => (
-        <Reveal
-          key={label}
-          delay={i * 0.06}
-          className="flex flex-col items-start gap-8 rounded-[28px] bg-white p-6 md:p-8"
-        >
-          <span className="grid size-14 place-items-center rounded-2xl bg-canvas">
-            <Icon className="size-7 text-teal" strokeWidth={1.8} />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight md:text-2xl">
-            {label}
-          </span>
-        </Reveal>
-      ))}
-    </section>
-  );
-}
-
 const INSTALL = [
   { icon: Download, label: "Yuklab oling" },
   { icon: FolderDown, label: "Dasturlar papkasiga torting" },
@@ -354,7 +319,7 @@ export function App() {
       <main>
         <Playground />
         <Film />
-        <StepStack />
+        <StepsExpand />
         <Hub />
         <Facts />
         <Install />
